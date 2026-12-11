@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ליגת הפוקר של יום חמישי</title>
+    <title>ליגת הפוקר - משחקי יום חמישי</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
@@ -12,58 +12,76 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-gradient-to-br from-slate-950 via-emerald-950/40 to-slate-950 text-slate-100 min-h-screen flex flex-col pb-12">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-12">
 
-    <!-- סרגל עליון -->
-    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 px-3 py-2.5 sm:px-6">
-        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg">♠️</div>
-                <div>
-                    <h1 class="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-1.5">
-                        ליגת הפוקר
-                        <span class="text-[10px] bg-slate-800 border border-slate-700 text-emerald-300 px-1.5 py-0.5 rounded-md font-mono">v2.5</span>
-                    </h1>
-                    <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-                        <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
-                        <span id="sync-status-text">מתחבר לענן...</span>
+    <!-- סרגל עליון בעיצוב הגרסה הראשונה -->
+    <header class="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950 border-b border-emerald-900/40 sticky top-0 z-40 px-3 pt-3 pb-2 sm:px-6">
+        <div class="max-w-5xl mx-auto space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-900/60 border border-emerald-500/40 flex items-center justify-center text-xl shadow-inner">🃏</div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-black text-white leading-tight flex items-center gap-1.5">
+                            ליגת הפוקר
+                            <span class="text-[10px] bg-slate-800/90 border border-slate-700 text-emerald-300 px-1.5 py-0.5 rounded-md font-mono">v2.7</span>
+                        </h1>
+                        <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-semibold">
+                            <span>משחקי יום חמישי</span>
+                            <span class="text-slate-600">•</span>
+                            <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                            <span id="sync-status-text" class="text-[10px] text-slate-400 font-normal">מתחבר...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button id="btn-switch-user" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all">
+                        <div class="text-[10px] text-slate-400">מחובר כ:</div>
+                        <div id="top-current-user" class="text-xs font-black text-emerald-300">אורח</div>
+                    </button>
+                    <div class="bg-slate-900/80 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-center">
+                        <div class="text-[10px] text-slate-400">קופת צ'יפים</div>
+                        <div class="text-xs sm:text-sm font-black text-emerald-400"><span id="top-chip-pot">0</span> ₪</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-center">
+                        <div class="text-[10px] text-slate-400">קופת מארח</div>
+                        <div class="text-xs sm:text-sm font-black text-amber-400"><span id="top-host-pot">0</span> ₪</div>
                     </div>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2">
-                <button id="btn-switch-user" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all">
-                    <div class="text-[10px] text-slate-400">מחובר כ:</div>
-                    <div id="top-current-user" class="text-xs font-black text-emerald-300">אורח</div>
+            <!-- 5 לשוניות ניווט עם אייקונים מעל הטקסט -->
+            <nav class="grid grid-cols-5 gap-1.5">
+                <button data-tab="table" class="tab-btn active flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold bg-emerald-600/30 border border-emerald-500/50 text-white transition-all">
+                    <span class="text-base mb-0.5">🪙</span>
+                    <span>משחק נוכחי</span>
                 </button>
-                <div class="bg-slate-900/80 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-center">
-                    <div class="text-[10px] text-slate-400">קופת צ'יפים</div>
-                    <div class="text-xs sm:text-sm font-black text-emerald-400"><span id="top-chip-pot">0</span> ₪</div>
-                </div>
-                <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-center">
-                    <div class="text-[10px] text-slate-400">קופת מארח</div>
-                    <div class="text-xs sm:text-sm font-black text-amber-400"><span id="top-host-pot">0</span> ₪</div>
-                </div>
-            </div>
+                <button data-tab="tournament" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900/70 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-all">
+                    <span class="text-base mb-0.5">🏆</span>
+                    <span>טורניר</span>
+                </button>
+                <button data-tab="last5" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900/70 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-all">
+                    <span class="text-base mb-0.5">5️⃣</span>
+                    <span>5 משחקים</span>
+                </button>
+                <button data-tab="league" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900/70 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-all">
+                    <span class="text-base mb-0.5">📊</span>
+                    <span>טבלת ליגה</span>
+                </button>
+                <button data-tab="history" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900/70 border border-slate-800 text-slate-300 hover:bg-slate-800 transition-all">
+                    <span class="text-base mb-0.5">📜</span>
+                    <span>היסטוריה</span>
+                </button>
+            </nav>
         </div>
     </header>
 
-    <!-- ניווט לשוניות -->
-    <nav class="bg-slate-900/50 border-b border-slate-800/80 px-3 py-2">
-        <div class="max-w-5xl mx-auto flex gap-2 overflow-x-auto no-scrollbar">
-            <button data-tab="table" class="tab-btn active flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white transition-all">🎲 השולחן החי</button>
-            <button data-tab="league" class="tab-btn flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/70 text-slate-300 hover:bg-slate-800 transition-all">🏆 טבלת ליגה</button>
-            <button data-tab="history" class="tab-btn flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/70 text-slate-300 hover:bg-slate-800 transition-all">📜 היסטוריה</button>
-            <button data-tab="tournament" class="tab-btn flex-1 min-w-[90px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/70 text-slate-300 hover:bg-slate-800 transition-all">⏱️ טורניר</button>
-        </div>
-    </nav>
-
     <!-- תוכן ראשי -->
-    <main class="max-w-5xl w-full mx-auto p-3 sm:p-6 flex-1 space-y-6">
+    <main class="max-w-5xl w-full mx-auto p-3 sm:p-6 flex-1 space-y-5">
 
-        <!-- לשונית 1: השולחן החי -->
-        <section id="tab-table" class="tab-content space-y-5">
-            <!-- פאנל מנהל (מוסתר משחקנים רגילים) -->
+        <!-- לשונית 1: משחק נוכחי -->
+        <section id="tab-table" class="tab-content space-y-4">
+            <!-- פאנל מנהל -->
             <div id="admin-controls" class="hidden bg-slate-900 border border-amber-500/30 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-black text-amber-400 flex items-center gap-1.5">👑 ניהול שולחן (מנהל)</h2>
@@ -88,7 +106,7 @@
                 </div>
             </div>
 
-            <!-- פעולות מהירות: ממשיכים לטורניר + וואטסאפ -->
+            <!-- פעולות מהירות -->
             <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-3">
                 <button id="btn-continue-tournament" class="flex-1 sm:flex-none bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-black py-2 px-4 rounded-xl text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-1.5">
                     <span>🏆</span> ממשיכים לטורניר (50 ₪)
@@ -99,65 +117,10 @@
             </div>
 
             <!-- כרטיסי שחקנים בשולחן -->
-            <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <!-- ייווצר דינמית -->
-            </div>
+            <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </section>
 
-        <!-- לשונית 2: טבלת ליגה -->
-        <section id="tab-league" class="tab-content hidden space-y-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-base font-black text-white">🏆 טבלת הליגה המצטברת</h2>
-                    <div class="flex items-center gap-2">
-                        <div class="flex bg-slate-800 rounded-xl p-0.5 text-xs font-bold">
-                            <button id="btn-league-all" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition-all">כל המשחקים</button>
-                            <button id="btn-league-last5" class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition-all">5 אחרונים</button>
-                        </div>
-                        <span class="text-xs text-slate-400">משחקים: <strong id="league-games-count" class="text-emerald-400">0</strong></span>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-right text-xs sm:text-sm">
-                        <thead>
-                            <tr class="border-b border-slate-800 text-slate-400">
-                                <th class="py-2.5 px-2">#</th>
-                                <th class="py-2.5 px-2">שחקן</th>
-                                <th class="py-2.5 px-2">משחקים</th>
-                                <th class="py-2.5 px-2">השקעה</th>
-                                <th class="py-2.5 px-2">זכיות</th>
-                                <th class="py-2.5 px-2">מאזן נטו</th>
-                            </tr>
-                        </thead>
-                        <tbody id="league-table-body" class="divide-y divide-slate-800/60">
-                            <!-- ייווצר דינמית -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- לשונית 3: היסטוריה וגיבוי -->
-        <section id="tab-history" class="tab-content hidden space-y-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base font-black text-white">📜 היסטוריית משחקים</h2>
-                    <p class="text-xs text-slate-400">שמור גיבוי או שחזר נתונים מקובץ JSON</p>
-                <div class="flex flex-wrap gap-2">
-                    <button id="btn-restore-legacy" class="bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 font-bold py-2 px-3 rounded-xl text-xs transition-all">🔄 שחזור משחק קודם</button>
-                    <button id="btn-export-json" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2 px-3 rounded-xl text-xs transition-all">⬇️ ייצוא JSON</button>
-                    <label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2 px-3 rounded-xl text-xs transition-all cursor-pointer">
-                        ⬆️ ייבוא JSON
-                        <input type="file" id="input-import-json" accept=".json" class="hidden">
-                    </label>
-                </div>
-            </div>
-            <div id="history-list" class="space-y-3">
-                <!-- ייווצר דינמית -->
-            </div>
-        </section>
-
-        <!-- לשונית 4: טורניר / טיימר בליינדים -->
+        <!-- לשונית 2: טורניר -->
         <section id="tab-tournament" class="tab-content hidden space-y-4">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-5 max-w-md mx-auto">
                 <h2 class="text-base font-black text-white">⏱️ שעון בליינדים לטורניר</h2>
@@ -173,7 +136,6 @@
                 </div>
             </div>
 
-            <!-- תיעוד והיסטוריית טורנירים -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 max-w-2xl mx-auto">
                 <h3 class="text-sm font-black text-white">🏅 תוצאות טורנירים ששוחקו</h3>
                 <div id="admin-tournament-form" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -183,6 +145,72 @@
                 </div>
                 <div id="tournaments-list" class="space-y-2 text-xs"></div>
             </div>
+        </section>
+
+        <!-- לשונית 3: 5 משחקים אחרונים -->
+        <section id="tab-last5" class="tab-content hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-black text-white">5️⃣ סיכום 5 המשחקים האחרונים</h2>
+                    <span class="text-xs text-slate-400">משחקים: <strong id="last5-games-count" class="text-emerald-400">0</strong></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400">
+                                <th class="py-2.5 px-2">#</th>
+                                <th class="py-2.5 px-2">שחקן</th>
+                                <th class="py-2.5 px-2">משחקים</th>
+                                <th class="py-2.5 px-2">השקעה</th>
+                                <th class="py-2.5 px-2">זכיות</th>
+                                <th class="py-2.5 px-2">מאזן נטו</th>
+                            </tr>
+                        </thead>
+                        <tbody id="last5-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- לשונית 4: טבלת ליגה -->
+        <section id="tab-league" class="tab-content hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-black text-white">🏆 טבלת הליגה המצטברת</h2>
+                    <span class="text-xs text-slate-400">סה"כ משחקים: <strong id="league-games-count" class="text-emerald-400">0</strong></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 text-slate-400">
+                                <th class="py-2.5 px-2">#</th>
+                                <th class="py-2.5 px-2">שחקן</th>
+                                <th class="py-2.5 px-2">משחקים</th>
+                                <th class="py-2.5 px-2">השקעה</th>
+                                <th class="py-2.5 px-2">זכיות</th>
+                                <th class="py-2.5 px-2">מאזן נטו</th>
+                            </tr>
+                        </thead>
+                        <tbody id="league-table-body" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- לשונית 5: היסטוריה וגיבוי -->
+        <section id="tab-history" class="tab-content hidden space-y-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="text-xs font-bold text-slate-400">גיבוי וניהול נתונים:</div>
+                <div class="flex flex-wrap gap-2">
+                    <button id="btn-export-json" class="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2 px-4 rounded-xl text-xs transition-all">⬇️ ייצוא JSON</button>
+                    <label class="flex-1 sm:flex-none text-center bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold py-2 px-4 rounded-xl text-xs transition-all cursor-pointer">
+                        ⬆️ ייבוא JSON
+                        <input type="file" id="input-import-json" accept=".json" class="hidden">
+                    </label>
+                    <button id="btn-restore-legacy" class="bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 font-bold py-2 px-3 rounded-xl text-xs transition-all">🔄 שחזור משחק קודם</button>
+                </div>
+            </div>
+            <div id="history-list" class="space-y-4"></div>
         </section>
 
     </main>
@@ -200,7 +228,6 @@
                     <input type="number" id="settle-tourn-buyin" value="50" placeholder="השקעה" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-center text-amber-300 font-bold focus:outline-none focus:border-amber-500">
                 </div>
             </div>
-            <div class="text-xs font-bold text-center" id="settle-balance-check"></div>
             <div class="flex gap-2 pt-2">
                 <button id="btn-confirm-settle" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm transition-all">שמור ערב לליגה</button>
                 <button id="btn-cancel-settle" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-4 rounded-xl text-sm transition-all">ביטול</button>
@@ -208,10 +235,10 @@
         </div>
     </div>
 
-    <!-- הודעת טוסט מותאמת (במקום alert) -->
+    <!-- הודעת טוסט -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
-    <!-- מסך כניסה והזדהות (נעול לשחקני הקבוצה ומנהל) -->
+    <!-- מסך כניסה והזדהות -->
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div class="text-center space-y-1">
@@ -269,16 +296,14 @@
         const AUTH_KEY = 'poker_league_auth_user';
 
         let state = {
-            players: {}, // { id: { id, name, pin, buyIns: [20, 50], hostPaid: false } }
+            players: {},
             hostId: '',
-            history: [], // [ { id, date, hostName, totalPot, results: [{name, invested, cashout, net}] } ]
-            tournaments: [] // [ { id, date, winner, notes } ]
+            history: [],
+            tournaments: []
         };
 
-        let leagueFilterMode = 'all'; // 'all' | 'last5'
-        let currentUser = localStorage.getItem(AUTH_KEY) || null; // '__ADMIN__' or playerId
+        let currentUser = localStorage.getItem(AUTH_KEY) || null;
 
-        // טעינה מקומית ראשונית
         try {
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) state = JSON.parse(saved);
@@ -294,7 +319,6 @@
             renderAll();
         }
 
-        // האזנה לענן בזמן אמת
         if (stateRef) {
             onValue(stateRef, (snapshot) => {
                 const cloudData = snapshot.val();
@@ -318,7 +342,6 @@
             document.getElementById('sync-status-text').textContent = 'מצב מקומי';
         }
 
-        // הצגת הודעת טוסט
         function showToast(msg, isError = false) {
             const toast = document.getElementById('toast-message');
             toast.textContent = msg;
@@ -327,22 +350,63 @@
             setTimeout(() => toast.classList.add('hidden'), 2800);
         }
 
-        // ניווט בין לשוניות
+        // אפקטים קוליים
+        let audioCtx = null;
+        function playCoinSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [1200, 1600].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.06);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.06);
+                    osc.stop(now + idx * 0.06 + 0.18);
+                });
+            } catch (e) {}
+        }
+
+        function playSettleSound() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    gain.gain.setValueAtTime(0.18, now + idx * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.1);
+                    osc.stop(now + idx * 0.1 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        // ניווט לשוניות
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.tab-btn').forEach(b => {
-                    b.classList.remove('bg-emerald-600', 'text-white');
-                    b.classList.add('bg-slate-800/70', 'text-slate-300');
+                    b.classList.remove('bg-emerald-600/30', 'border-emerald-500/50', 'text-white');
+                    b.classList.add('bg-slate-900/70', 'border-slate-800', 'text-slate-300');
                 });
-                btn.classList.add('bg-emerald-600', 'text-white');
-                btn.classList.remove('bg-slate-800/70', 'text-slate-300');
+                btn.classList.add('bg-emerald-600/30', 'border-emerald-500/50', 'text-white');
+                btn.classList.remove('bg-slate-900/70', 'border-slate-800', 'text-slate-300');
 
                 document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
                 document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
             });
         });
 
-        // מערכת כניסה והזדהות
         function updateAuthSelect() {
             const sel = document.getElementById('auth-player-select');
             const currentVal = sel.value;
@@ -386,7 +450,6 @@
             document.getElementById('auth-modal').classList.remove('hidden');
         });
 
-        // פעולות מנהל: הוספת שחקן
         document.getElementById('btn-add-player').addEventListener('click', () => {
             if (currentUser !== '__ADMIN__') return;
             const name = document.getElementById('new-player-name').value.trim();
@@ -401,14 +464,12 @@
             showToast(`השחקן ${name} נוסף לשולחן (קוד: ${pin})`);
         });
 
-        // בחירת מארח
         document.getElementById('host-select').addEventListener('change', (e) => {
             if (currentUser !== '__ADMIN__') return;
             state.hostId = e.target.value;
             saveState();
         });
 
-        // איפוס שולחן נוכחי
         document.getElementById('btn-reset-table').addEventListener('click', () => {
             if (currentUser !== '__ADMIN__') return;
             Object.values(state.players).forEach(p => {
@@ -420,13 +481,13 @@
             showToast('השולחן אופס לערב חדש');
         });
 
-        // קניית צ'יפים וביטול
         window.buyChips = function(playerId, amount) {
             if (currentUser !== '__ADMIN__' && currentUser !== playerId) {
                 return showToast('ניתן לקנות צ׳יפים רק לעצמך!', true);
             }
             state.players[playerId].buyIns = state.players[playerId].buyIns || [];
             state.players[playerId].buyIns.push(amount);
+            playCoinSound();
             saveState();
             showToast(`נוספו ${amount} ₪ ל-${state.players[playerId].name}`);
         };
@@ -447,7 +508,6 @@
             saveState();
         };
 
-        // סגירת ערב ושמירה להיסטוריה
         document.getElementById('btn-open-settle').addEventListener('click', () => {
             const players = Object.values(state.players || {});
             const totalPot = players.reduce((sum, p) => sum + (p.buyIns || []).reduce((a, b) => a + b, 0), 0);
@@ -516,11 +576,11 @@
             Object.values(state.players).forEach(p => { p.buyIns = []; p.hostPaid = false; });
             state.hostId = '';
             document.getElementById('settle-modal').classList.add('hidden');
+            playSettleSound();
             saveState();
             showToast('הערב נשמר בהצלחה בטבלת הליגה!');
         });
 
-        // ייצוא וייבוא JSON
         document.getElementById('btn-restore-legacy').addEventListener('click', () => {
             let restored = false;
             try {
@@ -544,7 +604,10 @@
                                     name: r.name || r.playerName || 'שחקן',
                                     invested: inv,
                                     cashout: cash,
-                                    net: net
+                                    net: net,
+                                    tournBuyIn: r.tournBuyIn || r.tournamentBuyIn || 0,
+                                    tournRank: r.tournRank || r.tournamentRank || 0,
+                                    tournPrize: r.tournPrize || r.tournamentPrize || 0
                                 };
                             });
                             const calcPot = normalizedResults.reduce((s, r) => s + r.cashout, 0);
@@ -581,12 +644,14 @@
                         state.tournaments = state.tournaments || [];
                         legacyTournaments.forEach((t, idx) => {
                             const tId = t.id || ('t_leg_' + Date.now() + '_' + idx);
+                            const winnerName = t.winner || t.firstPlace || t.name || t.player || '';
+                            if (!winnerName) return;
                             if (!state.tournaments.some(x => x.id === tId)) {
                                 state.tournaments.push({
                                     id: tId,
                                     date: t.date || new Date().toLocaleDateString('he-IL'),
-                                    winner: t.winner || t.firstPlace || t.name || 'מנצח',
-                                    notes: t.notes || t.prize || ''
+                                    winner: winnerName,
+                                    notes: t.notes || t.prize || (t.buyIn ? `השקעה: ${t.buyIn} ₪` : '')
                                 });
                             }
                         });
@@ -623,7 +688,7 @@
                 try {
                     const imported = JSON.parse(ev.target.result);
                     if (imported && (imported.players || imported.history)) {
-                        state = { players: imported.players || {}, hostId: imported.hostId || '', history: imported.history || [] };
+                        state = { players: imported.players || {}, hostId: imported.hostId || '', history: imported.history || [], tournaments: imported.tournaments || [] };
                         saveState();
                         showToast('הנתונים יובאו וסונכרנו לענן!');
                     }
@@ -634,7 +699,34 @@
             reader.readAsText(file);
         });
 
-        // רינדור כללי
+        function buildLeagueTable(gamesList, tbodyId, countId) {
+            const stats = {};
+            gamesList.forEach(g => {
+                (g.results || []).forEach(r => {
+                    if (!stats[r.name]) stats[r.name] = { name: r.name, games: 0, invested: 0, cashout: 0, net: 0 };
+                    stats[r.name].games += 1;
+                    stats[r.name].invested += r.invested || 0;
+                    stats[r.name].cashout += r.cashout || 0;
+                    stats[r.name].net += r.net || 0;
+                });
+            });
+
+            document.getElementById(countId).textContent = gamesList.length;
+            const tbody = document.getElementById(tbodyId);
+            tbody.innerHTML = '';
+            Object.values(stats).sort((a, b) => b.net - a.net).forEach((s, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="py-2.5 px-2 font-bold text-slate-400">${idx + 1}</td>
+                        <td class="py-2.5 px-2 font-bold text-white">${s.name}</td>
+                        <td class="py-2.5 px-2 text-slate-300">${s.games}</td>
+                        <td class="py-2.5 px-2 text-slate-300">${s.invested} ₪</td>
+                        <td class="py-2.5 px-2 text-slate-300">${s.cashout} ₪</td>
+                        <td class="py-2.5 px-2 font-black ${s.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.net >= 0 ? '+' : ''}${s.net} ₪</td>
+                    </tr>`;
+            });
+        }
+
         function renderAll() {
             updateAuthSelect();
 
@@ -660,7 +752,6 @@
             document.getElementById('top-chip-pot').textContent = chipPot;
             document.getElementById('top-host-pot').textContent = hostPot;
 
-            // עדכון רשימת מארח
             const hostSel = document.getElementById('host-select');
             hostSel.innerHTML = '<option value="">בחר מארח...</option>';
             players.forEach(p => {
@@ -671,7 +762,6 @@
                 hostSel.appendChild(opt);
             });
 
-            // רינדור כרטיסי שחקנים
             const grid = document.getElementById('players-grid');
             grid.innerHTML = '';
             if (players.length === 0) {
@@ -715,53 +805,51 @@
                 grid.appendChild(card);
             });
 
-            // רינדור טבלת ליגה
-            const stats = {};
+            // טבלת ליגה מלאה + 5 משחקים אחרונים
             const allHistory = state.history || [];
-            const filteredHistory = leagueFilterMode === 'last5' ? allHistory.slice(0, 5) : allHistory;
-            filteredHistory.forEach(g => {
-                (g.results || []).forEach(r => {
-                    if (!stats[r.name]) stats[r.name] = { name: r.name, games: 0, invested: 0, cashout: 0, net: 0 };
-                    stats[r.name].games += 1;
-                    stats[r.name].invested += r.invested;
-                    stats[r.name].cashout += r.cashout;
-                    stats[r.name].net += r.net;
-                });
-            });
+            buildLeagueTable(allHistory, 'league-table-body', 'league-games-count');
+            buildLeagueTable(allHistory.slice(0, 5), 'last5-table-body', 'last5-games-count');
 
-            document.getElementById('league-games-count').textContent = filteredHistory.length;
-            const tbody = document.getElementById('league-table-body');
-            tbody.innerHTML = '';
-            Object.values(stats).sort((a, b) => b.net - a.net).forEach((s, idx) => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td class="py-2.5 px-2 font-bold text-slate-400">${idx + 1}</td>
-                        <td class="py-2.5 px-2 font-bold text-white">${s.name}</td>
-                        <td class="py-2.5 px-2 text-slate-300">${s.games}</td>
-                        <td class="py-2.5 px-2 text-slate-300">${s.invested} ₪</td>
-                        <td class="py-2.5 px-2 text-slate-300">${s.cashout} ₪</td>
-                        <td class="py-2.5 px-2 font-black ${s.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.net >= 0 ? '+' : ''}${s.net} ₪</td>
-                    </tr>`;
-            });
-
-            // רינדור היסטוריה
+            // רינדור היסטוריה בעיצוב הגרסה הראשונה (שורות מסודרות)
             const histList = document.getElementById('history-list');
             histList.innerHTML = '';
-            (state.history || []).forEach(g => {
-                const rows = (g.results || []).map(r => `<span class="inline-block bg-slate-800 px-2 py-1 rounded-lg text-xs">${r.name || 'שחקן'}: <strong class="${(r.net || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(r.net || 0) >= 0 ? '+' : ''}${r.net || 0}₪</strong></span>`).join(' ');
-                const tournBadge = g.tournamentWinner ? `<div class="text-xs text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 rounded-xl px-2.5 py-1.5 inline-flex items-center gap-1.5">🏆 מנצח טורניר: ${g.tournamentWinner} (השקעה: ${g.tournamentBuyIn || 50}₪)</div>` : '';
+            allHistory.forEach(g => {
+                const playerRows = (g.results || []).map(r => {
+                    const netVal = Number(r.net || 0);
+                    const netColor = netVal >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                    const netSign = netVal >= 0 ? '+' : '';
+                    let tournLine = '';
+                    if (r.tournBuyIn || g.tournamentWinner === r.name) {
+                        const buyIn = r.tournBuyIn || g.tournamentBuyIn || 50;
+                        let medal = '';
+                        if (r.tournRank === 1 || g.tournamentWinner === r.name) medal = ` • 🥇 מקום 1 (+${r.tournPrize || 150} ₪)`;
+                        else if (r.tournRank === 2) medal = ` • 🥈 מקום 2 (+${r.tournPrize || 150} ₪)`;
+                        else if (r.tournRank === 3) medal = ` • 🥉 מקום 3 (+${r.tournPrize || 50} ₪)`;
+                        tournLine = `<div class="text-[11px] text-rose-400 mt-0.5 flex items-center gap-1">🏆 טורניר: -${buyIn} ₪<span class="text-amber-300 font-bold">${medal}</span></div>`;
+                    }
+                    return `
+                        <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-white">${r.name || 'שחקן'} <span class="text-xs font-normal text-slate-400">(כניסות: ${r.invested || 0} ₪)</span></div>
+                                ${tournLine}
+                            </div>
+                            <div class="text-sm sm:text-base font-black ${netColor} whitespace-nowrap">${netSign}${netVal} ₪</div>
+                        </div>`;
+                }).join('');
+
                 histList.innerHTML += `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-                        <div class="flex justify-between items-center text-xs text-slate-400">
-                            <span>📅 ${g.date || '-'} | 🏠 מארח: ${g.hostName || 'ללא מארח'}</span>
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div>
+                                <div class="text-sm font-black text-white flex items-center gap-1.5">📅 ${g.date || '-'}</div>
+                                <div class="text-xs text-slate-400">מארח: <strong class="text-amber-400">${g.hostName || 'ללא מארח'}</strong> • קופת צ'יפים: <strong class="text-slate-200">${g.totalPot || 0} ₪</strong></div>
+                            </div>
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-emerald-400">קופה: ${g.totalPot || 0} ₪</span>
-                                <button onclick="shareHistoryWhatsApp('${g.id}')" class="text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/10 font-bold" title="שלח לוואטסאפ">💬 וואטסאפ</button>
-                                ${isAdmin ? `<button onclick="deleteHistoryGame('${g.id}')" class="text-rose-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-rose-500/10" title="מחק משחק">🗑️</button>` : ''}
+                                <button onclick="shareHistoryWhatsApp('${g.id}')" class="bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-xl text-xs font-bold">💬 וואטסאפ</button>
+                                ${isAdmin ? `<button onclick="deleteHistoryGame('${g.id}')" class="bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 px-2.5 py-1 rounded-xl text-xs font-bold">מחק</button>` : ''}
                             </div>
                         </div>
-                        ${tournBadge}
-                        <div class="flex flex-wrap gap-1.5">${rows || '<span class="text-xs text-slate-500">אין פירוט שחקנים</span>'}</div>
+                        <div class="space-y-2">${playerRows || '<div class="text-xs text-slate-500 text-center py-2">אין פירוט שחקנים</div>'}</div>
                     </div>`;
             });
 
@@ -784,20 +872,6 @@
                 });
             }
         }
-
-        document.getElementById('btn-league-all').addEventListener('click', (e) => {
-            leagueFilterMode = 'all';
-            e.target.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition-all';
-            document.getElementById('btn-league-last5').className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition-all';
-            renderAll();
-        });
-
-        document.getElementById('btn-league-last5').addEventListener('click', (e) => {
-            leagueFilterMode = 'last5';
-            e.target.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white transition-all';
-            document.getElementById('btn-league-all').className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white transition-all';
-            renderAll();
-        });
 
         document.getElementById('btn-save-tournament').addEventListener('click', () => {
             if (currentUser !== '__ADMIN__') return;
@@ -826,13 +900,11 @@
             showToast('המשחק נמחק מההיסטוריה');
         };
 
-        // כפתור ממשיכים לטורניר
         document.getElementById('btn-continue-tournament').addEventListener('click', () => {
             document.querySelector('[data-tab="tournament"]').click();
             showToast('עברתם למסך הטורניר! בהצלחה 🏆');
         });
 
-        // שליחת סיכום חי לוואטסאפ
         document.getElementById('btn-share-whatsapp-live').addEventListener('click', () => {
             const players = Object.values(state.players || {});
             let text = `♠️ *סיכום ביניים - ליגת הפוקר* ♠️\n📅 ${new Date().toLocaleDateString('he-IL')}\n\n`;
@@ -848,7 +920,6 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         });
 
-        // שליחת סיכום משחק מההיסטוריה לוואטסאפ
         window.shareHistoryWhatsApp = function(gameId) {
             const g = (state.history || []).find(x => x.id === gameId);
             if (!g) return;
@@ -863,7 +934,6 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         };
 
-        // שעון בליינדים לטורניר
         let timerSeconds = 900;
         let level = 1;
         let timerInterval = null;
