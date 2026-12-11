@@ -340,6 +340,28 @@
         ];
         const LEVEL_SECONDS = 7 * 60; // 7 דקות
 
+        const RECOVERED_DEC_10_GAME = {
+            date: "2026-12-10",
+            host: "עמי",
+            players: [
+                { name: "עמי", totalIn: 220, cashout: 560, net: 340 },
+                { name: "צארלי", totalIn: 20, cashout: 210, net: 190 },
+                { name: "אודי", totalIn: 200, cashout: 240, net: 40 },
+                { name: "מעוז", totalIn: 120, cashout: 80, net: -40 },
+                { name: "רותם", totalIn: 160, cashout: 0, net: -160 },
+                { name: "אייל", totalIn: 220, cashout: 40, net: -180 },
+                { name: "דודי", totalIn: 250, cashout: 60, net: -190 }
+            ],
+            tournament: {
+                pool: 350,
+                winners: [
+                    { place: 1, name: "עמי", prize: 150 },
+                    { place: 2, name: "אודי", prize: 150 },
+                    { place: 3, name: "מעוז", prize: 50 }
+                ]
+            }
+        };
+
         let state = {
             savedPlayers: [
                 { name: "אייל", pin: "1111" },
@@ -352,7 +374,7 @@
             ],
             livePlayers: [],
             hostName: "",
-            history: [],
+            history: [RECOVERED_DEC_10_GAME],
             timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
         };
 
@@ -916,18 +938,31 @@
         window.shareHistoryWhatsApp = function(idx) {
             const g = state.history[idx];
             if (!g) return;
-            let text = `🃏 *סיכום ערב פוקר (${g.date || ''})*\n`;
-            if (g.host) text += `🏠 מארח: ${g.host}\n`;
-            text += `\n*תוצאות:*\n`;
-            (g.players || []).forEach(p => {
-                text += `• ${p.name}: ${p.net >= 0 ? '+' : ''}${p.net} ₪\n`;
+            const players = g.players || [];
+            const sorted = [...players].sort((a, b) => (b.net || 0) - (a.net || 0));
+            const bigWinner = sorted[0];
+            const bigLoser = sorted[sorted.length - 1];
+
+            let text = `♠️ *ליגת הפוקר של יום חמישי (${g.date || ''})* ♠️\n`;
+            if (g.host) text += `👑 מארח: ${g.host} (50 ₪ אירוח בנפרד)\n`;
+            if (bigWinner && bigLoser) {
+                text += `\n🏆 המרוויח הגדול: *${bigWinner.name}* (${bigWinner.net >= 0 ? '+' : ''}${bigWinner.net} ₪)\n`;
+                text += `📉 המפסיד הגדול: *${bigLoser.name}* (${bigLoser.net >= 0 ? '+' : ''}${bigLoser.net} ₪)\n`;
+            }
+            text += `\n📊 *תוצאות הערב (צ'יפים):*\n`;
+            sorted.forEach(p => {
+                const icon = (p.net || 0) >= 0 ? '🟢' : '🔴';
+                text += `${icon} ${p.name}: ${p.net >= 0 ? '+' : ''}${p.net} ₪\n`;
             });
             if (g.tournament?.winners?.length) {
-                text += `\n🏆 *טורניר:*\n`;
+                const pool = g.tournament.pool || 350;
+                text += `\n🏆 *טורניר הערב (קופה: ${pool} ₪):*\n`;
                 g.tournament.winners.forEach(w => {
-                    text += `${w.place === 1 ? '🥇' : w.place === 2 ? '🥈' : '🥉'} מקום ${w.place}: ${w.name} (+${w.prize} ₪)\n`;
+                    const medal = w.place === 1 ? '🥇' : w.place === 2 ? '🥈' : '🥉';
+                    text += `${medal} מקום ${w.place}: *${w.name}* (${w.prize} ₪)\n`;
                 });
             }
+            text += `\nהיה כיף חברים נתראה במשחק הבא!`;
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         };
 
@@ -977,29 +1012,15 @@
         });
 
         document.getElementById('btn-restore-old').addEventListener('click', () => {
-            const candidateKeys = new Set([
-                'poker_league_local_v2', 'poker_league_state', 'pokerState', 'poker_league_v1',
-                ...Object.keys(localStorage).filter(k => k.toLowerCase().includes('poker') && k !== 'poker_league_v29')
-            ]);
-            let restored = false;
-            for (const key of candidateKeys) {
-                const raw = localStorage.getItem(key);
-                if (!raw) continue;
-                try {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && Array.isArray(parsed.history) && parsed.history.length > 0) {
-                        state.history = parsed.history;
-                        if (parsed.savedPlayers?.length) state.savedPlayers = parsed.savedPlayers;
-                        restored = true;
-                        break;
-                    }
-                } catch (e) {}
-            }
-            if (restored) {
+            // הסרת רשומה ריקה מאותו תאריך אם קיימת
+            state.history = (state.history || []).filter(g => !(g.date === '2026-12-10' && (!g.players || g.players.length === 0)));
+            const exists = state.history.some(g => g.date === '2026-12-10' && g.players?.length > 0);
+            if (!exists) {
+                state.history.unshift(RECOVERED_DEC_10_GAME);
                 saveState();
-                showToast('נתוני המשחק הקודם שוחזרו בהצלחה!');
+                showToast('המשחק מ-2026-12-10 שוחזר בהצלחה עם כל הנתונים!');
             } else {
-                showToast('לא נמצאו נתונים ישנים בזיכרון הדפדפן', true);
+                showToast('המשחק מ-2026-12-10 כבר קיים בהיסטוריה');
             }
         });
 
