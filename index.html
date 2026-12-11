@@ -45,7 +45,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.3</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.6</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -96,6 +96,12 @@
 
         <!-- לשונית 1: משחק נוכחי -->
         <section id="view-live" class="space-y-4">
+            <!-- תאריך המשחק הנוכחי -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300">📅 תאריך המשחק:</span>
+                <input type="date" id="live-game-date" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500">
+            </div>
+
             <!-- פאנל מנהל השולחן (מוסתר משחקנים רגילים) -->
             <div id="admin-panel" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-3.5 space-y-3 shadow-xl">
                 <div class="flex items-center justify-between">
@@ -188,9 +194,15 @@
                     </label>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <input type="text" id="tp-win-1" placeholder="🥇 מקום 1" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
-                    <input type="text" id="tp-win-2" placeholder="🥈 מקום 2" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
-                    <input type="text" id="tp-win-3" placeholder="🥉 מקום 3" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <select id="tp-win-1" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <option value="">🥇 מקום 1...</option>
+                    </select>
+                    <select id="tp-win-2" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <option value="">🥈 מקום 2...</option>
+                    </select>
+                    <select id="tp-win-3" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <option value="">🥉 מקום 3...</option>
+                    </select>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <input type="number" id="tp-prize-1" placeholder="פרס 1 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
@@ -301,6 +313,23 @@
         </div>
     </div>
 
+    <!-- חלונית שאלה: האם ממשיכים לטורניר? (במקום confirm) -->
+    <div id="continue-tourney-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-sm w-full p-5 text-center space-y-4 shadow-2xl">
+            <div class="text-4xl">🏆</div>
+            <h3 class="text-lg font-black text-white">האם ממשיכים לטורניר?</h3>
+            <p class="text-xs text-slate-400">הערב נשמר בהיסטוריה. אם ממשיכים לטורניר, שחקני הערב יועברו לעמוד הטורניר.</p>
+            <div class="flex gap-2 pt-1">
+                <button id="btn-tourney-yes" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition-all shadow-lg">
+                    🏆 כן, ממשיכים לטורניר
+                </button>
+                <button id="btn-tourney-no" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs border border-slate-700 transition-all">
+                    לא, אפס שולחן
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- הודעת טוסט מותאמת (במקום alert) -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
@@ -397,6 +426,7 @@
                 { name: "רותם", pin: "7777" }
             ],
             livePlayers: [],
+            gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
             history: [RECOVERED_DEC_10_GAME],
             timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
@@ -465,6 +495,7 @@
                     state = {
                         savedPlayers: data.savedPlayers || state.savedPlayers,
                         livePlayers: data.livePlayers || [],
+                        gameDate: data.gameDate || new Date().toISOString().split('T')[0],
                         hostName: data.hostName || "",
                         history: data.history || [],
                         timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
@@ -476,6 +507,11 @@
             const local = localStorage.getItem('poker_league_v29');
             if (local) state = JSON.parse(local);
         }
+
+        document.getElementById('live-game-date').addEventListener('change', (e) => {
+            state.gameDate = e.target.value || new Date().toISOString().split('T')[0];
+            saveState();
+        });
 
         // כניסה והזדהות
         function populateAuthSelect() {
@@ -589,6 +625,7 @@
         document.getElementById('btn-reset-table').addEventListener('click', () => {
             state.livePlayers = [];
             state.hostName = '';
+            state.gameDate = new Date().toISOString().split('T')[0];
             saveState();
             showToast('השולחן אופס');
         });
@@ -661,7 +698,7 @@
 
         function openCloseModal(isManual = false) {
             document.getElementById('modal-evening-title').textContent = isManual ? '➕ הזן ערב/טורניר ידנית' : '🏁 סגירת ערב ושמירה לליגה';
-            document.getElementById('close-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('close-date').value = state.gameDate || new Date().toISOString().split('T')[0];
             document.getElementById('close-host').value = state.hostName || '';
             document.getElementById('t-modal-pot').textContent = getTourneyPool();
             document.getElementById('t-prize-3').value = 50;
@@ -694,7 +731,7 @@
         });
 
         document.getElementById('btn-confirm-close').addEventListener('click', () => {
-            const date = document.getElementById('close-date').value || new Date().toISOString().split('T')[0];
+            const date = document.getElementById('close-date').value || state.gameDate || new Date().toISOString().split('T')[0];
             const host = document.getElementById('close-host').value.trim();
             const players = [];
 
@@ -723,14 +760,31 @@
                 tournament: winners.length ? { winners } : null
             });
 
-            if (document.getElementById('modal-evening-title').textContent.includes('סגירת ערב')) {
-                state.livePlayers = [];
-                state.hostName = '';
-            }
-
+            const isClosingLive = document.getElementById('modal-evening-title').textContent.includes('סגירת ערב');
             document.getElementById('close-evening-modal').classList.add('hidden');
             saveState();
-            showToast('הערב נשמר בהיסטוריה ובטבלת הליגה!');
+
+            if (isClosingLive) {
+                document.getElementById('continue-tourney-modal').classList.remove('hidden');
+            } else {
+                showToast('הערב נשמר בהיסטוריה ובטבלת הליגה!');
+            }
+        });
+
+        document.getElementById('btn-tourney-yes').addEventListener('click', () => {
+            document.getElementById('continue-tourney-modal').classList.add('hidden');
+            saveState();
+            switchTab('tournament');
+            showToast('שחקני הערב הועברו לעמוד הטורניר!');
+        });
+
+        document.getElementById('btn-tourney-no').addEventListener('click', () => {
+            document.getElementById('continue-tourney-modal').classList.add('hidden');
+            state.livePlayers = [];
+            state.hostName = '';
+            state.gameDate = new Date().toISOString().split('T')[0];
+            saveState();
+            showToast('הערב נשמר והשולחן אופס!');
         });
 
         function updateTimerDisplay() {
@@ -811,8 +865,8 @@
         document.getElementById('tp-split-12').addEventListener('change', () => syncTournamentPagePrizes(0));
         document.getElementById('tp-prize-1').addEventListener('input', () => syncTournamentPagePrizes(1));
         document.getElementById('tp-prize-2').addEventListener('input', () => syncTournamentPagePrizes(2));
-        document.getElementById('tp-win-3').addEventListener('input', () => {
-            if (document.getElementById('tp-win-3').value.trim() && !document.getElementById('tp-prize-3').value) {
+        document.getElementById('tp-win-3').addEventListener('change', () => {
+            if (document.getElementById('tp-win-3').value && !document.getElementById('tp-prize-3').value) {
                 document.getElementById('tp-prize-3').value = 50;
             }
             syncTournamentPagePrizes(0);
@@ -820,25 +874,33 @@
         document.getElementById('tp-prize-3').addEventListener('input', () => syncTournamentPagePrizes(0));
 
         document.getElementById('btn-tp-save').addEventListener('click', () => {
+            const participants = state.livePlayers.filter(p => p.inTournament).map(p => p.name);
+            if (participants.length === 0) return showToast('יש לסמן תחילה משתתפים בטורניר', true);
+
             const winners = [];
-            [1, 2, 3].forEach(place => {
+            const chosenNames = new Set();
+            for (const place of [1, 2, 3]) {
                 const wName = document.getElementById(`tp-win-${place}`).value.trim();
                 const wPrize = Number(document.getElementById(`tp-prize-${place}`).value || 0);
-                if (wName) winners.push({ place, name: wName, prize: wPrize });
-            });
-            if (winners.length === 0) return showToast('הזן לפחות זוכה אחד בטורניר', true);
+                if (wName) {
+                    if (!participants.includes(wName)) return showToast(`${wName} לא סומן כמשתתף בטורניר`, true);
+                    if (chosenNames.has(wName)) return showToast(`לא ניתן לבחור את ${wName} יותר מפעם אחת`, true);
+                    chosenNames.add(wName);
+                    winners.push({ place, name: wName, prize: wPrize });
+                }
+            }
+            if (winners.length === 0) return showToast('בחר לפחות זוכה אחד מתוך משתתפי הטורניר', true);
 
-            const participants = state.livePlayers.filter(p => p.inTournament).map(p => p.name);
-            const pool = participants.length > 0 ? participants.length * 50 : getTourneyPool();
-            const today = new Date().toISOString().split('T')[0];
+            const pool = participants.length * 50;
+            const targetDate = state.gameDate || new Date().toISOString().split('T')[0];
 
             const tourneyData = { pool, participants, winners };
-            const existingToday = (state.history || []).find(g => g.date === today && !g.tournament);
+            const existingToday = (state.history || []).find(g => g.date === targetDate && !g.tournament);
             if (existingToday) {
                 existingToday.tournament = tourneyData;
             } else {
                 state.history.unshift({
-                    date: today,
+                    date: targetDate,
                     host: state.hostName || '',
                     players: [],
                     tournament: tourneyData
@@ -851,6 +913,11 @@
                 document.getElementById(`tp-prize-${place}`).value = place === 3 ? 50 : '';
             });
             document.getElementById('tp-split-12').checked = false;
+
+            // איפוס השולחן החי לאחר סגירת הטורניר
+            state.livePlayers = [];
+            state.hostName = '';
+            state.gameDate = new Date().toISOString().split('T')[0];
 
             playLoudBell();
             saveState();
@@ -871,6 +938,11 @@
         // רינדור ראשי
         function renderAll() {
             const isAdmin = currentUser?.role === 'admin';
+            const dateInput = document.getElementById('live-game-date');
+            if (dateInput) {
+                dateInput.value = state.gameDate || new Date().toISOString().split('T')[0];
+                dateInput.disabled = !isAdmin;
+            }
             document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-manual-history').classList.toggle('hidden', !isAdmin);
             document.getElementById('t-close-panel').classList.toggle('hidden', !isAdmin);
@@ -883,7 +955,8 @@
 
             // משתתפי הטורניר בלשונית טורניר
             const tPlayersEl = document.getElementById('t-players-select');
-            const tCount = state.livePlayers.filter(p => p.inTournament).length;
+            const tourneyParticipants = state.livePlayers.filter(p => p.inTournament);
+            const tCount = tourneyParticipants.length;
             document.getElementById('t-pot-badge').textContent = `קופת טורניר: ${tCount * 50} ₪`;
             tPlayersEl.innerHTML = state.livePlayers.length === 0
                 ? '<span class="text-xs text-slate-500">אין שחקנים בשולחן הערב עדיין</span>'
@@ -892,6 +965,16 @@
                         ${p.inTournament ? '✓' : '+'} ${p.name}
                     </button>
                 `).join('');
+
+            // עדכון רשימות הבחירה של הזוכים מתוך משתתפי הטורניר בלבד
+            [1, 2, 3].forEach(place => {
+                const sel = document.getElementById(`tp-win-${place}`);
+                if (!sel) return;
+                const prevVal = sel.value;
+                const label = place === 1 ? '🥇 מקום 1...' : place === 2 ? '🥈 מקום 2...' : '🥉 מקום 3...';
+                sel.innerHTML = `<option value="">${label}</option>` +
+                    tourneyParticipants.map(p => `<option value="${p.name}" ${prevVal === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
+            });
 
             // רשימת שחקנים שמורים
             const savedEl = document.getElementById('saved-players-list');
