@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.1)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -45,7 +45,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.1</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -169,6 +169,15 @@
                 </div>
             </div>
 
+            <!-- בחירת משתתפי הטורניר מהערב הנוכחי (50 ₪ כניסה) -->
+            <div class="bg-slate-900 border border-purple-500/30 rounded-2xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-black text-purple-300">🏆 משתתפי הטורניר (50 ₪ כניסה)</h3>
+                    <span id="t-pot-badge" class="text-[11px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-lg">קופת טורניר: 0 ₪</span>
+                </div>
+                <div id="t-players-select" class="flex flex-wrap gap-2"></div>
+            </div>
+
             <!-- טבלת שלבי הבליינדים -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
                 <h3 class="text-xs font-bold text-slate-400">מבנה בליינדים (7 דקות לשלב):</h3>
@@ -200,6 +209,13 @@
                     <button id="btn-manual-history" class="hidden bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all">
                         ➕ הזן ערב/טורניר ידנית
                     </button>
+                    <button id="btn-restore-old" class="bg-sky-700 hover:bg-sky-600 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all">
+                        🔄 שחזור משחק קודם
+                    </button>
+                    <button id="btn-import-json" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs transition-all">
+                        ⬆ ייבוא JSON
+                    </button>
+                    <input type="file" id="import-json-input" accept=".json" class="hidden">
                     <button id="btn-export-json" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs transition-all">
                         ⬇ ייצוא JSON
                     </button>
@@ -470,7 +486,7 @@
                 state.savedPlayers.push({ name, pin });
             }
             if (!state.livePlayers.some(p => p.name === name)) {
-                state.livePlayers.push({ name, buyIns: [], paidHost: false });
+                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
             }
             document.getElementById('new-player-name').value = '';
             document.getElementById('new-player-pin').value = '';
@@ -484,29 +500,15 @@
             if (idx > -1) {
                 state.livePlayers.splice(idx, 1);
             } else {
-                state.livePlayers.push({ name, buyIns: [], paidHost: false });
+                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
             }
             saveState();
         };
 
-        window.removeSavedPlayer = function(e, name) {
-            e.stopPropagation();
-            state.savedPlayers = state.savedPlayers.filter(p => p.name !== name);
-            saveState();
-        };
-
-        // קניית ז'יטון עם שעה מדויקת
-        window.addBuyIn = function(playerName, amount) {
-            if (!currentUser) return;
-            if (currentUser.role !== 'admin' && currentUser.name !== playerName) {
-                return showToast('ניתן לקנות צ\'יפים רק עבור עצמך', true);
-            }
+        window.toggleTournamentPlayer = function(playerName) {
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p) return;
-            if (!p.buyIns) p.buyIns = [];
-            const now = new Date();
-            const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-            p.buyIns.push({ amount, time });
+            p.inTournament = !p.inTournament;
             playCoinSound();
             saveState();
         };
@@ -514,6 +516,7 @@
         window.toggleHostPaid = function(playerName) {
             if (!currentUser) return;
             if (currentUser.role !== 'admin' && currentUser.name !== playerName) return;
+            if (playerName === state.hostName) return showToast('המארח פטור מתשלום לעצמו', false);
             const p = state.livePlayers.find(x => x.name === playerName);
             if (p) {
                 p.paidHost = !p.paidHost;
@@ -676,41 +679,50 @@
 
             // קופות עליונות
             const totalChips = state.livePlayers.reduce((sum, p) => sum + (p.buyIns || []).reduce((s, b) => s + b.amount, 0), 0);
-            const totalHost = state.livePlayers.filter(p => p.paidHost).length * 50;
+            const totalHost = state.livePlayers.filter(p => p.paidHost !== false && p.name !== state.hostName).length * 50;
             document.getElementById('top-chip-pot').textContent = totalChips;
             document.getElementById('top-host-pot').textContent = totalHost;
 
-            // שחקנים שמורים
+            // משתתפי הטורניר בלשונית טורניר
+            const tPlayersEl = document.getElementById('t-players-select');
+            const tCount = state.livePlayers.filter(p => p.inTournament).length;
+            document.getElementById('t-pot-badge').textContent = `קופת טורניר: ${tCount * 50} ₪`;
+            tPlayersEl.innerHTML = state.livePlayers.length === 0
+                ? '<span class="text-xs text-slate-500">אין שחקנים בשולחן הערב עדיין</span>'
+                : state.livePlayers.map(p => `
+                    <button onclick="toggleTournamentPlayer('${p.name}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${p.inTournament ? 'bg-purple-600/30 border-purple-500 text-purple-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                        ${p.inTournament ? '✓' : '+'} ${p.name}
+                    </button>
+                `).join('');
+
+            // רשימת שחקנים שמורים
             const savedEl = document.getElementById('saved-players-list');
-            savedEl.innerHTML = (state.savedPlayers || []).map(p => {
-                const active = state.livePlayers.some(lp => lp.name === p.name);
+            savedEl.innerHTML = (state.savedPlayers || []).map(sp => {
+                const active = state.livePlayers.some(lp => lp.name === sp.name);
                 return `
-                    <div onclick="toggleSavedPlayer('${p.name}')" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border transition-all ${active ? 'bg-emerald-600/30 border-emerald-500 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
-                        <span>${active ? '✓' : '+'} ${p.name}</span>
-                        <span onclick="removeSavedPlayer(event, '${p.name}')" class="text-slate-400 hover:text-rose-400 px-1">×</span>
-                    </div>
+                    <button onclick="toggleSavedPlayer('${sp.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all ${active ? 'bg-emerald-600/30 border-emerald-500 text-emerald-200' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                        ${active ? '✓' : '+'} ${sp.name}
+                    </button>
                 `;
             }).join('');
 
-            // מארח
+            // בחירת מארח
             const hostSel = document.getElementById('host-select');
-            hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' + (state.savedPlayers || []).map(p => `<option value="${p.name}" ${state.hostName === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
-            const hostBadge = document.getElementById('host-badge');
-            if (state.hostName) {
-                hostBadge.textContent = `👑 מארח: ${state.hostName}`;
-                hostBadge.classList.remove('hidden');
-            } else {
-                hostBadge.classList.add('hidden');
-            }
+            hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' +
+                (state.savedPlayers || []).map(sp => `<option value="${sp.name}" ${state.hostName === sp.name ? 'selected' : ''}>🏠 מארח: ${sp.name}</option>`).join('');
 
-            // שחקנים בשולחן
+            // שולחן חי
             const liveEl = document.getElementById('live-players-list');
             if (state.livePlayers.length === 0) {
-                liveEl.innerHTML = `<div class="text-center text-slate-500 text-sm py-8 bg-slate-900/50 rounded-2xl border border-slate-800">אין שחקנים בשולחן עדיין.</div>`;
+                liveEl.innerHTML = '<div class="text-center text-slate-500 text-xs py-8">אין שחקנים בשולחן עדיין. המנהל יכול להוסיף שחקנים למעלה.</div>';
             } else {
                 liveEl.innerHTML = state.livePlayers.map(p => {
                     const buyIns = p.buyIns || [];
-                    const total = buyIns.reduce((s, b) => s + b.amount, 0);
+                    const cashTotal = buyIns.reduce((s, b) => s + b.amount, 0);
+                    const tourneyCost = p.inTournament ? 50 : 0;
+                    const grandTotal = cashTotal + tourneyCost;
+                    const isHost = p.name === state.hostName;
+                    const isPaidHost = p.paidHost !== false && !isHost;
                     const canEdit = isAdmin || currentUser?.name === p.name;
 
                     const chipsHtml = buyIns.length === 0
@@ -726,15 +738,16 @@
                     return `
                         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
                             <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-base font-black text-white">${p.name}</span>
-                                    <span class="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold px-2.5 py-0.5 rounded-lg">כניסות: ${total} ₪</span>
+                                    <span class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold px-2 py-0.5 rounded-lg">משחק: ${cashTotal} ₪</span>
+                                    ${p.inTournament ? `<span class="bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg">טורניר: +50 ₪</span>` : ''}
+                                    <span class="bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-black px-2 py-0.5 rounded-lg">סה"כ: ${grandTotal} ₪</span>
                                 </div>
-                                <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all ${p.paidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
-                                    🏠 ${p.paidHost ? 'שולם למארח ✓' : '+50 ₪ למארח'}
+                                <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 ${isHost ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : isPaidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                                    ${isHost ? '👑 מארח (פטור)' : isPaidHost ? '🏠 שולם למארח ✓' : '+50 ₪ למארח'}
                                 </button>
                             </div>
-
                             ${canEdit ? `
                                 <div class="flex items-center justify-around py-1">
                                     <button onclick="addBuyIn('${p.name}', 20)" class="poker-chip chip-20">20</button>
@@ -742,10 +755,9 @@
                                     <button onclick="addBuyIn('${p.name}', 50)" class="poker-chip chip-50">50</button>
                                     <button onclick="addBuyIn('${p.name}', 100)" class="poker-chip chip-100">100</button>
                                 </div>
-                            ` : `<div class="text-center text-[11px] text-slate-500 py-1">🔒 צפייה בלבד</div>`}
-
-                            <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
-                                <span class="text-[11px] text-slate-400 font-bold ml-1">כניסות (${buyIns.length}):</span>
+                            ` : '<div class="text-[11px] text-slate-500 text-center">🔒 צפייה בלבד</div>'}
+                            <div class="bg-slate-950/60 rounded-xl p-2.5 flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] text-slate-400 font-semibold ml-1">כניסות (${buyIns.length}):</span>
                                 ${chipsHtml}
                             </div>
                         </div>
@@ -753,35 +765,44 @@
                 }).join('');
             }
 
-            // טבלת ליגה + 5 משחקים
-            const renderStandings = (games, targetId) => {
+            // טבלת 5 משחקים אחרונים וטבלת ליגה
+            const calcStats = (games) => {
                 const map = {};
-                games.forEach(g => (g.players || []).forEach(p => {
-                    map[p.name] = (map[p.name] || 0) + (p.net || 0);
-                }));
-                const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
-                document.getElementById(targetId).innerHTML = sorted.length === 0
+                games.forEach(g => {
+                    (g.players || []).forEach(p => {
+                        if (!map[p.name]) map[p.name] = { name: p.name, net: 0, games: 0 };
+                        map[p.name].net += (p.net || 0);
+                        map[p.name].games += 1;
+                    });
+                });
+                return Object.values(map).sort((a, b) => b.net - a.net);
+            };
+
+            const renderTable = (elId, rows) => {
+                const el = document.getElementById(elId);
+                el.innerHTML = rows.length === 0
                     ? '<div class="text-xs text-slate-500 text-center py-4">אין נתונים עדיין</div>'
-                    : sorted.map(([name, net], i) => `
-                        <div class="flex items-center justify-between bg-slate-800/60 px-3 py-2 rounded-xl">
-                            <span class="text-sm font-bold text-white">${i + 1}. ${name}</span>
-                            <span class="text-sm font-black ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${net >= 0 ? '+' : ''}${net} ₪</span>
+                    : rows.map((r, i) => `
+                        <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2.5 rounded-xl text-xs">
+                            <span class="font-bold text-white">${i + 1}. ${r.name} <span class="text-slate-400 font-normal">(${r.games} משחקים)</span></span>
+                            <span class="font-black ${r.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.net >= 0 ? '+' : ''}${r.net} ₪</span>
                         </div>
                     `).join('');
             };
-            renderStandings(state.history || [], 'league-table');
-            renderStandings((state.history || []).slice(0, 5), 'last5-table');
+
+            renderTable('last5-table', calcStats((state.history || []).slice(0, 5)));
+            renderTable('league-table', calcStats(state.history || []));
 
             // היסטוריה
             const histEl = document.getElementById('history-list');
             histEl.innerHTML = (state.history || []).length === 0
                 ? '<div class="text-xs text-slate-500 text-center py-6">אין היסטוריית משחקים עדיין</div>'
                 : (state.history || []).map((g, idx) => `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                         <div class="flex items-center justify-between">
                             <div>
                                 <div class="text-sm font-black text-white">📅 ${g.date || ''}</div>
-                                <div class="text-xs text-slate-400">מארח: <span class="text-amber-400 font-bold">${g.host || '-'}</span></div>
+                                <div class="text-[11px] text-slate-400">מארח: <span class="text-amber-400 font-bold">${g.host || 'לא צוין'}</span></div>
                             </div>
                             ${isAdmin ? `<button onclick="deleteHistory(${idx})" class="bg-rose-900/50 hover:bg-rose-800 text-rose-200 px-2.5 py-1 rounded-lg text-xs font-bold">מחק</button>` : ''}
                         </div>
@@ -805,8 +826,14 @@
             updateTimerDisplay();
         }
 
-        window.deleteHistory = function(idx) {
-            state.history.splice(idx, 1);
+        window.addBuyIn = function(playerName, amount) {
+            const p = state.livePlayers.find(x => x.name === playerName);
+            if (!p) return;
+            const now = new Date();
+            const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+            if (!p.buyIns) p.buyIns = [];
+            p.buyIns.push({ amount, time });
+            playCoinSound();
             saveState();
         };
 
@@ -816,6 +843,56 @@
             a.href = URL.createObjectURL(blob);
             a.download = `poker-league-${new Date().toISOString().split('T')[0]}.json`;
             a.click();
+        });
+
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+            document.getElementById('import-json-input').click();
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if (imported && (imported.history || imported.livePlayers || imported.savedPlayers)) {
+                        state = { ...state, ...imported };
+                        saveState();
+                        showToast('הנתונים יובאו בהצלחה!');
+                    } else {
+                        showToast('קובץ JSON לא תקין', true);
+                    }
+                } catch (err) {
+                    showToast('שגיאה בקריאת הקובץ', true);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        document.getElementById('btn-restore-old').addEventListener('click', () => {
+            const oldKeys = ['poker_league_local_v2', 'poker_league_state', 'pokerState', 'poker_league_v1'];
+            let restored = false;
+            for (const key of oldKeys) {
+                const raw = localStorage.getItem(key);
+                if (!raw) continue;
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && (Array.isArray(parsed.history) && parsed.history.length > 0)) {
+                        state.history = parsed.history;
+                        if (parsed.savedPlayers?.length) state.savedPlayers = parsed.savedPlayers;
+                        restored = true;
+                        break;
+                    }
+                } catch (e) {}
+            }
+            if (restored) {
+                saveState();
+                showToast('נתוני המשחק הקודם שוחזרו בהצלחה!');
+            } else {
+                showToast('לא נמצאו נתונים ישנים בזיכרון הדפדפן', true);
+            }
         });
 
         populateAuthSelect();
