@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.2)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.3)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -45,7 +45,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.2</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.3</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -176,6 +176,30 @@
                     <span id="t-pot-badge" class="text-[11px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-lg">קופת טורניר: 0 ₪</span>
                 </div>
                 <div id="t-players-select" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- סגירת טורניר ושמירת תוצאות (מנהל) -->
+            <div id="t-close-panel" class="hidden bg-slate-900 border border-amber-500/40 rounded-2xl p-4 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-black text-amber-400">🏁 סגירת טורניר ושמירת תוצאות</h3>
+                    <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                        <input type="checkbox" id="tp-split-12" class="rounded accent-amber-500">
+                        <span>חלוקה שווה (1 ו-2)</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" id="tp-win-1" placeholder="🥇 מקום 1" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <input type="text" id="tp-win-2" placeholder="🥈 מקום 2" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <input type="text" id="tp-win-3" placeholder="🥉 מקום 3" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="number" id="tp-prize-1" placeholder="פרס 1 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <input type="number" id="tp-prize-2" placeholder="פרס 2 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                    <input type="number" id="tp-prize-3" value="50" placeholder="פרס 3 (50₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                </div>
+                <button id="btn-tp-save" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition-all shadow-lg">
+                    🏆 סגור טורניר ושמור להיסטוריה ולליגה
+                </button>
             </div>
 
             <!-- טבלת שלבי הבליינדים -->
@@ -761,6 +785,79 @@
             saveState();
         });
 
+        // סנכרון פרסים בפאנל סגירת הטורניר
+        function syncTournamentPagePrizes(changed) {
+            const pool = getTourneyPool();
+            const p3El = document.getElementById('tp-prize-3');
+            const p3 = document.getElementById('tp-win-3').value.trim() ? Number(p3El.value || 50) : 0;
+            const rem = Math.max(0, pool - p3);
+            const split = document.getElementById('tp-split-12').checked;
+            const p1El = document.getElementById('tp-prize-1');
+            const p2El = document.getElementById('tp-prize-2');
+
+            if (split) {
+                const half = Math.floor(rem / 2);
+                p1El.value = half;
+                p2El.value = rem - half;
+            } else if (changed === 1) {
+                const v1 = Math.max(0, Math.min(rem, Number(p1El.value || 0)));
+                p2El.value = rem - v1;
+            } else if (changed === 2) {
+                const v2 = Math.max(0, Math.min(rem, Number(p2El.value || 0)));
+                p1El.value = rem - v2;
+            }
+        }
+
+        document.getElementById('tp-split-12').addEventListener('change', () => syncTournamentPagePrizes(0));
+        document.getElementById('tp-prize-1').addEventListener('input', () => syncTournamentPagePrizes(1));
+        document.getElementById('tp-prize-2').addEventListener('input', () => syncTournamentPagePrizes(2));
+        document.getElementById('tp-win-3').addEventListener('input', () => {
+            if (document.getElementById('tp-win-3').value.trim() && !document.getElementById('tp-prize-3').value) {
+                document.getElementById('tp-prize-3').value = 50;
+            }
+            syncTournamentPagePrizes(0);
+        });
+        document.getElementById('tp-prize-3').addEventListener('input', () => syncTournamentPagePrizes(0));
+
+        document.getElementById('btn-tp-save').addEventListener('click', () => {
+            const winners = [];
+            [1, 2, 3].forEach(place => {
+                const wName = document.getElementById(`tp-win-${place}`).value.trim();
+                const wPrize = Number(document.getElementById(`tp-prize-${place}`).value || 0);
+                if (wName) winners.push({ place, name: wName, prize: wPrize });
+            });
+            if (winners.length === 0) return showToast('הזן לפחות זוכה אחד בטורניר', true);
+
+            const participants = state.livePlayers.filter(p => p.inTournament).map(p => p.name);
+            const pool = participants.length > 0 ? participants.length * 50 : getTourneyPool();
+            const today = new Date().toISOString().split('T')[0];
+
+            const tourneyData = { pool, participants, winners };
+            const existingToday = (state.history || []).find(g => g.date === today && !g.tournament);
+            if (existingToday) {
+                existingToday.tournament = tourneyData;
+            } else {
+                state.history.unshift({
+                    date: today,
+                    host: state.hostName || '',
+                    players: [],
+                    tournament: tourneyData
+                });
+            }
+
+            state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false };
+            [1, 2, 3].forEach(place => {
+                document.getElementById(`tp-win-${place}`).value = '';
+                document.getElementById(`tp-prize-${place}`).value = place === 3 ? 50 : '';
+            });
+            document.getElementById('tp-split-12').checked = false;
+
+            playLoudBell();
+            saveState();
+            showToast('תוצאות הטורניר נשמרו בהיסטוריה ובטבלת הליגה!');
+            switchTab('history');
+        });
+
         // שליחה לוואטסאפ
         document.getElementById('btn-whatsapp-live').addEventListener('click', () => {
             let text = `🃏 *סיכום שולחן פוקר חי*\n`;
@@ -776,6 +873,7 @@
             const isAdmin = currentUser?.role === 'admin';
             document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-manual-history').classList.toggle('hidden', !isAdmin);
+            document.getElementById('t-close-panel').classList.toggle('hidden', !isAdmin);
 
             // קופות עליונות
             const totalChips = state.livePlayers.reduce((sum, p) => sum + (p.buyIns || []).reduce((s, b) => s + b.amount, 0), 0);
@@ -868,12 +966,36 @@
             // טבלת 5 משחקים אחרונים וטבלת ליגה
             const calcStats = (games) => {
                 const map = {};
+                const ensure = (name) => {
+                    if (!map[name]) map[name] = { name, net: 0, games: 0 };
+                };
                 games.forEach(g => {
+                    const seenInGame = new Set();
                     (g.players || []).forEach(p => {
-                        if (!map[p.name]) map[p.name] = { name: p.name, net: 0, games: 0 };
+                        ensure(p.name);
                         map[p.name].net += (p.net || 0);
                         map[p.name].games += 1;
+                        seenInGame.add(p.name);
                     });
+                    if (g.tournament) {
+                        const participants = g.tournament.participants || [];
+                        participants.forEach(name => {
+                            ensure(name);
+                            map[name].net -= 50;
+                            if (!seenInGame.has(name)) {
+                                map[name].games += 1;
+                                seenInGame.add(name);
+                            }
+                        });
+                        (g.tournament.winners || []).forEach(w => {
+                            ensure(w.name);
+                            map[w.name].net += (w.prize || 0);
+                            if (!seenInGame.has(w.name)) {
+                                map[w.name].games += 1;
+                                seenInGame.add(w.name);
+                            }
+                        });
+                    }
                 });
                 return Object.values(map).sort((a, b) => b.net - a.net);
             };
@@ -910,12 +1032,35 @@
                             </div>
                         </div>
                         <div class="space-y-1.5">
-                            ${(g.players || []).map(p => `
-                                <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-xl text-xs">
-                                    <span class="font-bold text-white">${p.name} <span class="text-slate-400 font-normal">(כניסות: ${p.totalIn} ₪)</span></span>
-                                    <span class="font-black ${p.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.net >= 0 ? '+' : ''}${p.net} ₪</span>
-                                </div>
-                            `).join('')}
+                            ${(g.players || []).map(p => {
+                                let tourneyRow = '';
+                                if (g.tournament) {
+                                    const participants = g.tournament.participants || (g.players || []).map(x => x.name);
+                                    if (participants.includes(p.name)) {
+                                        const winObj = (g.tournament.winners || []).find(w => w.name === p.name);
+                                        const prize = winObj ? (winObj.prize || 0) : 0;
+                                        const tNet = prize - 50;
+                                        const tColor = tNet >= 0 ? 'text-emerald-400' : 'text-rose-400';
+                                        const tText = tNet > 0 ? `+${tNet} ₪` : `${tNet} ₪`;
+                                        const medal = winObj ? (winObj.place === 1 ? '🥇' : winObj.place === 2 ? '🥈' : '🥉') : '';
+                                        tourneyRow = `
+                                            <div class="flex items-center justify-between pt-1 mt-1 border-t border-slate-800/60 text-[11px]">
+                                                <span class="text-amber-300/90">🏆 טורניר ${medal ? `(${medal} מקום ${winObj.place})` : ''}</span>
+                                                <span class="font-black ${tColor}">${tText}</span>
+                                            </div>
+                                        `;
+                                    }
+                                }
+                                return `
+                                    <div class="bg-slate-950/60 px-3 py-2 rounded-xl text-xs">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-white">${p.name} <span class="text-slate-400 font-normal">(כניסות: ${p.totalIn} ₪)</span></span>
+                                            <span class="font-black ${p.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.net >= 0 ? '+' : ''}${p.net} ₪</span>
+                                        </div>
+                                        ${tourneyRow}
+                                    </div>
+                                `;
+                            }).join('')}
                         </div>
                         ${g.tournament?.winners?.length ? `
                             <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-xs space-y-1">
