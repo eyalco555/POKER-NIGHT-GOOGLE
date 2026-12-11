@@ -1,0 +1,75 @@
+<!-- ... existing code ... -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button id="btn-switch-user" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all">
+                    <div class="text-[10px] text-slate-400">מחובר כ:</div>
+                    <div id="top-current-user" class="text-xs font-black text-emerald-300">אורח</div>
+                </button>
+                <div class="bg-slate-900/80 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-center">
+                    <div class="text-[10px] text-slate-400">קופת צ'יפים</div>
+                    <div class="text-xs sm:text-sm font-black text-emerald-400"><span id="top-chip-pot">0</span> ₪</div>
+                </div>
+                <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-center">
+                    <div class="text-[10px] text-slate-400">קופת מארח</div>
+                    <div class="text-xs sm:text-sm font-black text-amber-400"><span id="top-host-pot">0</span> ₪</div>
+                </div>
+            </div>
+<!-- ... existing code ... -->
+    <!-- הודעת טוסט מותאמת (במקום alert) -->
+    <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
+
+    <!-- מסך כניסה והזדהות (נעול לשחקני הקבוצה ומנהל) -->
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="text-center space-y-1">
+                <div class="text-2xl">♠️</div>
+                <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
+                <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי (4 ספרות)</p>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">מי אתה?</label>
+                    <select id="auth-player-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="__ADMIN__">👑 מנהל השולחן (Admin)</option>
+                    </select>
+                </div>
+                <div id="auth-new-name-box" class="hidden">
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">שם שחקן חדש</label>
+                    <input type="text" id="auth-new-name" placeholder="הקלד שם..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">קוד אישי (4 ספרות)</label>
+                    <input type="password" id="auth-pin-input" maxlength="4" inputmode="numeric" placeholder="****" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
+                    <p id="auth-pin-hint" class="text-[11px] text-slate-400 mt-1 text-center">קוד מנהל ברירת מחדל: 1234</p>
+                </div>
+                <button id="btn-auth-submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg">
+                    כניסה לשולחן
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCz3vLnpKkngvBbGwYe_7i3fjUenNdeal4",
+            authDomain: "poker-night-108a0.firebaseapp.com",
+            databaseURL: "https://poker-night-108a0-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "poker-night-108a0",
+            storageBucket: "poker-night-108a0.firebasestorage.app",
+            messagingSenderId: "1020961714375",
+            appId: "1:1020961714375:web:9c57990e8719d83f5a0ee2",
+            measurementId: "G-9784GQ9WWC"
+        };
+
+        let db = null;
+        let stateRef = null;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getDatabase(app);
+            stateRef = ref(db, 'pokerLeagueState');
+        } catch (err) {
+            console.warn('Firebase init fallback to local mode:', err);
+        }
