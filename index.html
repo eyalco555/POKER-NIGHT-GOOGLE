@@ -12,7 +12,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-12">
+<body class="bg-gradient-to-br from-slate-950 via-emerald-950/40 to-slate-950 text-slate-100 min-h-screen flex flex-col pb-12">
 
     <!-- סרגל עליון -->
     <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40 px-3 py-2.5 sm:px-6">
@@ -20,7 +20,10 @@
             <div class="flex items-center gap-2">
                 <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg">♠️</div>
                 <div>
-                    <h1 class="text-sm sm:text-base font-black text-white leading-tight">ליגת הפוקר</h1>
+                    <h1 class="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-1.5">
+                        ליגת הפוקר
+                        <span class="text-[10px] bg-slate-800 border border-slate-700 text-emerald-300 px-1.5 py-0.5 rounded-md font-mono">v2.5</span>
+                    </h1>
                     <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
                         <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
                         <span id="sync-status-text">מתחבר לענן...</span>
@@ -83,6 +86,16 @@
                         <button id="btn-reset-table" class="shrink-0 bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold py-2 px-3 rounded-xl text-xs transition-all">אפס</button>
                     </div>
                 </div>
+            </div>
+
+            <!-- פעולות מהירות: ממשיכים לטורניר + וואטסאפ -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-3">
+                <button id="btn-continue-tournament" class="flex-1 sm:flex-none bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white font-black py-2 px-4 rounded-xl text-xs sm:text-sm transition-all shadow-lg flex items-center justify-center gap-1.5">
+                    <span>🏆</span> ממשיכים לטורניר (50 ₪)
+                </button>
+                <button id="btn-share-whatsapp-live" class="flex-1 sm:flex-none bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold py-2 px-4 rounded-xl text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                    <span>💬</span> שלח סיכום לוואטסאפ
+                </button>
             </div>
 
             <!-- כרטיסי שחקנים בשולחן -->
@@ -180,6 +193,13 @@
             <h3 class="text-lg font-black text-white">🏁 סגירת ערב וחלוקת קופה</h3>
             <p class="text-xs text-slate-400">הזן כמה כסף כל שחקן לקח הביתה בסוף הערב (קופת הצ'יפים לחלוקה: <strong id="settle-total-pot" class="text-emerald-400">0</strong> ₪)</p>
             <div id="settle-players-list" class="space-y-2.5"></div>
+            <div class="bg-slate-800/60 border border-slate-700/60 rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold text-amber-400">🏆 נתוני טורניר (אם שוחק הערב)</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <input type="text" id="settle-tourn-winner" placeholder="מנצח הטורניר..." class="col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                    <input type="number" id="settle-tourn-buyin" value="50" placeholder="השקעה" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-center text-amber-300 font-bold focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
             <div class="text-xs font-bold text-center" id="settle-balance-check"></div>
             <div class="flex gap-2 pt-2">
                 <button id="btn-confirm-settle" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm transition-all">שמור ערב לליגה</button>
@@ -468,15 +488,31 @@
             });
 
             const hostName = state.hostId && state.players[state.hostId] ? state.players[state.hostId].name : 'ללא מארח';
+            const tournWinner = document.getElementById('settle-tourn-winner').value.trim();
+            const tournBuyIn = Number(document.getElementById('settle-tourn-buyin').value) || 50;
+
             state.history = state.history || [];
             state.history.unshift({
                 id: 'g_' + Date.now(),
                 date: new Date().toLocaleDateString('he-IL'),
                 hostName,
                 totalPot: totalCashout,
+                tournamentWinner: tournWinner || '',
+                tournamentBuyIn: tournWinner ? tournBuyIn : 0,
                 results
             });
 
+            if (tournWinner) {
+                state.tournaments = state.tournaments || [];
+                state.tournaments.unshift({
+                    id: 't_' + Date.now(),
+                    date: new Date().toLocaleDateString('he-IL'),
+                    winner: tournWinner,
+                    notes: `השקעה: ${tournBuyIn} ₪`
+                });
+            }
+
+            document.getElementById('settle-tourn-winner').value = '';
             Object.values(state.players).forEach(p => { p.buyIns = []; p.hostPaid = false; });
             state.hostId = '';
             document.getElementById('settle-modal').classList.add('hidden');
@@ -713,15 +749,18 @@
             histList.innerHTML = '';
             (state.history || []).forEach(g => {
                 const rows = (g.results || []).map(r => `<span class="inline-block bg-slate-800 px-2 py-1 rounded-lg text-xs">${r.name || 'שחקן'}: <strong class="${(r.net || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${(r.net || 0) >= 0 ? '+' : ''}${r.net || 0}₪</strong></span>`).join(' ');
+                const tournBadge = g.tournamentWinner ? `<div class="text-xs text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 rounded-xl px-2.5 py-1.5 inline-flex items-center gap-1.5">🏆 מנצח טורניר: ${g.tournamentWinner} (השקעה: ${g.tournamentBuyIn || 50}₪)</div>` : '';
                 histList.innerHTML += `
-                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2.5">
                         <div class="flex justify-between items-center text-xs text-slate-400">
                             <span>📅 ${g.date || '-'} | 🏠 מארח: ${g.hostName || 'ללא מארח'}</span>
                             <div class="flex items-center gap-2">
                                 <span class="font-bold text-emerald-400">קופה: ${g.totalPot || 0} ₪</span>
+                                <button onclick="shareHistoryWhatsApp('${g.id}')" class="text-emerald-400 hover:text-emerald-300 px-2 py-0.5 rounded bg-emerald-500/10 font-bold" title="שלח לוואטסאפ">💬 וואטסאפ</button>
                                 ${isAdmin ? `<button onclick="deleteHistoryGame('${g.id}')" class="text-rose-400 hover:text-rose-300 px-1.5 py-0.5 rounded bg-rose-500/10" title="מחק משחק">🗑️</button>` : ''}
                             </div>
                         </div>
+                        ${tournBadge}
                         <div class="flex flex-wrap gap-1.5">${rows || '<span class="text-xs text-slate-500">אין פירוט שחקנים</span>'}</div>
                     </div>`;
             });
@@ -785,6 +824,43 @@
             state.history = (state.history || []).filter(g => g.id !== gameId);
             saveState();
             showToast('המשחק נמחק מההיסטוריה');
+        };
+
+        // כפתור ממשיכים לטורניר
+        document.getElementById('btn-continue-tournament').addEventListener('click', () => {
+            document.querySelector('[data-tab="tournament"]').click();
+            showToast('עברתם למסך הטורניר! בהצלחה 🏆');
+        });
+
+        // שליחת סיכום חי לוואטסאפ
+        document.getElementById('btn-share-whatsapp-live').addEventListener('click', () => {
+            const players = Object.values(state.players || {});
+            let text = `♠️ *סיכום ביניים - ליגת הפוקר* ♠️\n📅 ${new Date().toLocaleDateString('he-IL')}\n\n`;
+            let total = 0;
+            players.forEach(p => {
+                const inv = (p.buyIns || []).reduce((a, b) => a + b, 0);
+                if (inv > 0) {
+                    total += inv;
+                    text += `👤 *${p.name}*: ${inv} ₪\n`;
+                }
+            });
+            text += `\n💰 *סה"כ קופה:* ${total} ₪`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        });
+
+        // שליחת סיכום משחק מההיסטוריה לוואטסאפ
+        window.shareHistoryWhatsApp = function(gameId) {
+            const g = (state.history || []).find(x => x.id === gameId);
+            if (!g) return;
+            let text = `♠️ *סיכום ערב פוקר* ♠️\n📅 ${g.date} | 🏠 מארח: ${g.hostName}\n💰 קופה: ${g.totalPot} ₪\n\n`;
+            (g.results || []).forEach(r => {
+                const sign = r.net >= 0 ? '🟢 +' : '🔴 ';
+                text += `${sign}${r.name}: ${r.net} ₪\n`;
+            });
+            if (g.tournamentWinner) {
+                text += `\n🏆 *מנצח הטורניר:* ${g.tournamentWinner} (השקעה: ${g.tournamentBuyIn || 50} ₪)`;
+            }
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         };
 
         // שעון בליינדים לטורניר
