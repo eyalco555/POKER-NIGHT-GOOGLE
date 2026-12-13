@@ -1,0 +1,19 @@
+{
+"name": "ליגת הפוקר - משחקי יום חמישי",
+"short_name": "ליגת הפוקר",
+"description": "ניהול שולחן פוקר, טורניר וטבלת ליגה בזמן אמת",
+"start_url": "./index.html",
+"display": "standalone",
+"background_color": "#020617",
+"theme_color": "#022c22",
+"dir": "rtl",
+"lang": "he",
+"icons": [
+{
+"src": "data:image/svg+xml,♠️",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
