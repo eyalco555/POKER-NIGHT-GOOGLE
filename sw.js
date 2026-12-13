@@ -1,4 +1,4 @@
-const CACHE_NAME = 'poker-league-v2.9.9.3';
+const CACHE_NAME = 'poker-league-v2.9.9.6';
 const ASSETS = [
   './',
   './index.html',
