@@ -7,10 +7,58 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ליגת הפוקר">
-    <link rel="icon" type="image/svg+xml" href="./icon.svg">
-    <link rel="apple-touch-icon" href="./icon.svg">
-    <link rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.3)</title>
+    <link id="app-favicon" rel="icon" type="image/png" href="./icon.svg">
+    <link id="app-apple-icon" rel="apple-touch-icon" href="./icon.svg">
+    <link id="app-manifest" rel="manifest" href="./manifest.json">
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.6)</title>
+    <script>
+        // יצירת אייקון PNG אמיתי (512x512) והזרקתו ל-Manifest עבור אנדרואיד (Chrome)
+        (function() {
+            try {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                const grad = ctx.createRadialGradient(256, 200, 40, 256, 256, 360);
+                grad.addColorStop(0, '#065f46');
+                grad.addColorStop(1, '#022c22');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.roundRect(0, 0, 512, 512, 110);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+                ctx.lineWidth = 14;
+                ctx.setLineDash([34, 20]);
+                ctx.beginPath();
+                ctx.arc(256, 256, 210, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 260px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('♠', 256, 275);
+                const pngUrl = c.toDataURL('image/png');
+                document.getElementById('app-favicon').href = pngUrl;
+                document.getElementById('app-apple-icon').href = pngUrl;
+                const manifestObj = {
+                    name: "ליגת הפוקר - משחקי יום חמישי",
+                    short_name: "ליגת הפוקר",
+                    start_url: location.href.split('#')[0],
+                    display: "standalone",
+                    background_color: "#020617",
+                    theme_color: "#022c22",
+                    dir: "rtl",
+                    lang: "he",
+                    icons: [
+                        { src: pngUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                document.getElementById('app-manifest').href = URL.createObjectURL(blob);
+            } catch (e) {}
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +100,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.3</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.6</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -337,7 +385,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.3</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.6</span>
                 </div>
                 <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -436,6 +484,7 @@
         let currentUser = null; // { role: 'admin' | 'player', name: string }
         let timerInterval = null;
         let lastSeenAlertId = null;
+        let isInitialCloudLoad = true;
         let bannerTimeout = null;
 
         function playMp3File(filename, fallbackFn, isTest = false) {
@@ -537,6 +586,8 @@
             if (!alertObj || !alertObj.id) return;
             if (!forceLocal && alertObj.id === lastSeenAlertId) return;
             lastSeenAlertId = alertObj.id;
+            // לא להקפיץ התראה ישנה בזמן טעינת הדף או כשאין שחקנים בשולחן
+            if (!forceLocal && (isInitialCloudLoad || state.livePlayers.length === 0)) return;
             const banner = document.getElementById('milestone-banner');
             const inner = document.getElementById('milestone-banner-inner');
             if (banner && inner) {
@@ -590,7 +641,13 @@
                         timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
                     };
                     populateAuthSelect();
-                    if (state.lastAlert) {
+                    if (isInitialCloudLoad) {
+                        // התעלמות מהתראה ישנה שנשמרה בענן ממשחק קודם בעת טעינת האפליקציה
+                        if (state.lastAlert && state.lastAlert.id) {
+                            lastSeenAlertId = state.lastAlert.id;
+                        }
+                        isInitialCloudLoad = false;
+                    } else if (state.lastAlert && (state.livePlayers || []).length > 0) {
                         triggerMilestoneAnnouncement(state.lastAlert);
                     }
                     renderAll();
@@ -722,6 +779,7 @@
             document.getElementById('continue-tourney-modal').classList.add('hidden');
             state.livePlayers = [];
             state.hostName = '';
+            state.lastAlert = null;
             state.gameDate = new Date().toISOString().split('T')[0];
             saveState();
             showToast('הערב נשמר והשולחן אופס!');
@@ -857,6 +915,7 @@
             // איפוס השולחן החי לאחר סגירת הטורניר
             state.livePlayers = [];
             state.hostName = '';
+            state.lastAlert = null;
             state.gameDate = new Date().toISOString().split('T')[0];
 
             playLoudBell();
@@ -1364,6 +1423,7 @@
             if (currentUser?.role !== 'admin') return;
             state.livePlayers = [];
             state.hostName = '';
+            state.lastAlert = null;
             state.gameDate = new Date().toISOString().split('T')[0];
             saveState();
             showToast('השולחן אופס');
@@ -1438,6 +1498,56 @@
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
         }
+
+        // יצירת אייקון PNG אמיתי (512x512) עבור אייפון ואנדרואיד
+        (function generatePngAppIcon() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                const grad = ctx.createRadialGradient(256, 200, 40, 256, 256, 360);
+                grad.addColorStop(0, '#065f46');
+                grad.addColorStop(1, '#022c22');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
+                ctx.lineWidth = 16;
+                ctx.setLineDash([36, 22]);
+                ctx.beginPath();
+                ctx.arc(256, 256, 210, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 260px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('♠', 256, 275);
+
+                const pngUrl = canvas.toDataURL('image/png');
+                const appleIcon = document.getElementById('dynamic-apple-icon');
+                const favIcon = document.getElementById('dynamic-favicon');
+                if (appleIcon) appleIcon.href = pngUrl;
+                if (favIcon) favIcon.href = pngUrl;
+
+                const dynamicManifest = {
+                    name: "ליגת הפוקר - משחקי יום חמישי",
+                    short_name: "ליגת הפוקר",
+                    start_url: window.location.href.split('#')[0],
+                    display: "standalone",
+                    background_color: "#020617",
+                    theme_color: "#022c22",
+                    dir: "rtl",
+                    lang: "he",
+                    icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }]
+                };
+                const manifestBlob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
+                const manifestLink = document.getElementById('dynamic-manifest');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+            } catch (e) {}
+        })();
 
         populateAuthSelect();
         startTimerLoop();
