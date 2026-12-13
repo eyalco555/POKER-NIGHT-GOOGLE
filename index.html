@@ -52,7 +52,7 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <button id="btn-switch-user" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all">
+                <button id="btn-switch-user" onclick="openAuthModal()" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all cursor-pointer">
                     <div class="text-[10px] text-slate-400">מחובר כ:</div>
                     <div id="top-current-user" class="text-xs font-black text-emerald-300">אורח</div>
                 </button>
@@ -295,6 +295,8 @@
                 <button id="btn-cancel-close" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">ביטול</button>
             </div>
         </div>
+    </div>
+
     <!-- באנר הכרזת 200+ לכל השחקנים -->
     <div id="milestone-banner" class="fixed top-24 inset-x-0 flex justify-center px-3 z-[60] hidden pointer-events-none">
         <div id="milestone-banner-inner" class="w-full max-w-md bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border-2 border-white text-white px-5 py-4 rounded-2xl shadow-2xl text-base sm:text-lg font-black text-center animate-bounce"></div>
@@ -343,7 +345,7 @@
                     <input type="password" id="auth-pin-input" maxlength="4" inputmode="numeric" placeholder="****" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
                     <p class="text-[11px] text-slate-400 mt-1 text-center">קוד מנהל ברירת מחדל: 1234</p>
                 </div>
-                <button id="btn-auth-submit" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg">
+                <button id="btn-auth-submit" onclick="handleAuthLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg cursor-pointer">
                     כניסה לשולחן
                 </button>
             </div>
@@ -1371,14 +1373,16 @@
             document.getElementById('auth-pin-input').value = '';
             renderAll();
         }
+        window.handleAuthLogin = handleAuthLogin;
 
-        document.getElementById('btn-auth-submit').addEventListener('click', handleAuthLogin);
-        document.getElementById('auth-pin-input').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') handleAuthLogin();
-        });
-        document.getElementById('btn-switch-user').addEventListener('click', () => {
+        function openAuthModal() {
             populateAuthSelect();
             document.getElementById('auth-modal').classList.remove('hidden');
+        }
+        window.openAuthModal = openAuthModal;
+
+        document.getElementById('auth-pin-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleAuthLogin();
         });
 
         populateAuthSelect();
