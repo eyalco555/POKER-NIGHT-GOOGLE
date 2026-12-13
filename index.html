@@ -142,7 +142,7 @@
                     <span class="text-[11px] text-slate-400 font-semibold">🔊 צליל רכישה (MP3):</span>
                     <div class="flex items-center gap-1.5">
                         <select id="buyin-sound-select" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
-                            <option value="cash-register-sound-fix">קופה רושמת (cash-register)</option>
+                            <option value="cash-register-sound-fx">קופה רושמת (cash-register)</option>
                             <option value="holy-sheet">התראת 200+ (holy-sheet)</option>
                             <option value="round-bell">פעמון שלב (round-bell)</option>
                             <option value="cancel-that">ביטול רכישה (cancel-that)</option>
@@ -295,10 +295,10 @@
                 <button id="btn-cancel-close" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">ביטול</button>
             </div>
         </div>
-    </div>
-
     <!-- באנר הכרזת 200+ לכל השחקנים -->
-    <div id="milestone-banner" class="fixed top-24 left-1/2 -translate-x-1/2 w-[90%] max-w-md bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border-2 border-white text-white px-5 py-4 rounded-2xl shadow-2xl text-base sm:text-lg font-black z-[60] hidden text-center animate-bounce"></div>
+    <div id="milestone-banner" class="fixed top-24 inset-x-0 flex justify-center px-3 z-[60] hidden pointer-events-none">
+        <div id="milestone-banner-inner" class="w-full max-w-md bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border-2 border-white text-white px-5 py-4 rounded-2xl shadow-2xl text-base sm:text-lg font-black text-center animate-bounce"></div>
+    </div>
 
     <!-- חלונית שאלה: האם ממשיכים לטורניר? (במקום confirm) -->
     <div id="continue-tourney-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -325,7 +325,10 @@
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div class="text-center space-y-1">
                 <div class="text-3xl">♠️</div>
-                <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
+                <div class="flex items-center justify-center gap-2">
+                    <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9</span>
+                </div>
                 <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי (4 ספרות)</p>
             </div>
             <div class="space-y-3">
@@ -415,7 +418,7 @@
             livePlayers: [],
             gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
-            soundType: "cash-register-sound-fix",
+            soundType: "cash-register-sound-fx",
             lastAlert: null,
             history: [RECOVERED_DEC_10_GAME],
             timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
@@ -481,10 +484,10 @@
                 } catch (e) {}
             };
 
-            const selected = state.soundType || 'cash-register-sound-fix';
-            const mp3Files = ['cash-register-sound-fix', 'holy-sheet', 'round-bell', 'cancel-that'];
-            if (selected === 'mp3') {
-                playMp3File('cash-register-sound-fix', isTest ? null : synthFallback, isTest);
+            const selected = state.soundType || 'cash-register-sound-fx';
+            const mp3Files = ['cash-register-sound-fx', 'holy-sheet', 'round-bell', 'cancel-that'];
+            if (selected === 'mp3' || selected === 'cash-register-sound-fix') {
+                playMp3File('cash-register-sound-fx', isTest ? null : synthFallback, isTest);
             } else if (mp3Files.includes(selected)) {
                 playMp3File(selected, isTest ? null : synthFallback, isTest);
             } else {
@@ -526,8 +529,9 @@
             if (!forceLocal && alertObj.id === lastSeenAlertId) return;
             lastSeenAlertId = alertObj.id;
             const banner = document.getElementById('milestone-banner');
-            if (banner) {
-                banner.textContent = alertObj.text;
+            const inner = document.getElementById('milestone-banner-inner');
+            if (banner && inner) {
+                inner.textContent = alertObj.text;
                 banner.classList.remove('hidden');
                 playHolySheetSound();
                 if (bannerTimeout) clearTimeout(bannerTimeout);
@@ -571,7 +575,7 @@
                         livePlayers: data.livePlayers || [],
                         gameDate: data.gameDate || new Date().toISOString().split('T')[0],
                         hostName: data.hostName || "",
-                        soundType: data.soundType || "cash-register-sound-fix",
+                        soundType: (data.soundType === 'cash-register-sound-fix' || !data.soundType) ? "cash-register-sound-fx" : data.soundType,
                         lastAlert: data.lastAlert || null,
                         history: data.history || [],
                         timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
@@ -877,7 +881,7 @@
 
             const soundSel = document.getElementById('buyin-sound-select');
             if (soundSel) {
-                const validVal = state.soundType === 'mp3' ? 'cash-register-sound-fix' : (state.soundType || 'cash-register-sound-fix');
+                const validVal = (state.soundType === 'mp3' || state.soundType === 'cash-register-sound-fix') ? 'cash-register-sound-fx' : (state.soundType || 'cash-register-sound-fx');
                 soundSel.value = validVal;
             }
 
