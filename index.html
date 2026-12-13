@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.3)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -45,7 +45,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.6</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -60,7 +60,7 @@
                     <div class="text-[10px] text-slate-400">קופת צ'יפים</div>
                     <div class="text-xs sm:text-sm font-black text-emerald-400"><span id="top-chip-pot">0</span> ₪</div>
                 </div>
-                <div class="bg-slate-900/80 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-center">
+                <div id="top-host-pot-box" class="hidden bg-slate-900/80 border border-amber-500/40 rounded-xl px-2.5 py-1.5 text-center">
                     <div class="text-[10px] text-slate-400">קופת מארח</div>
                     <div class="text-xs sm:text-sm font-black text-amber-400"><span id="top-host-pot">0</span> ₪</div>
                 </div>
@@ -136,42 +136,46 @@
                         אפס
                     </button>
                 </div>
+
+                <!-- בחירת צליל רכישה והשמעת דוגמה -->
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                    <span class="text-[11px] text-slate-400 font-semibold">🔊 צליל רכישה (MP3):</span>
+                    <div class="flex items-center gap-1.5">
+                        <select id="buyin-sound-select" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <option value="cash-register-sound-fix">קופה רושמת (cash-register)</option>
+                            <option value="holy-sheet">התראת 200+ (holy-sheet)</option>
+                            <option value="round-bell">פעמון שלב (round-bell)</option>
+                            <option value="cancel-that">ביטול רכישה (cancel-that)</option>
+                            <option value="coins">רחש מטבעות (דפדפן)</option>
+                            <option value="retro">מטבע רטרו (דפדפן)</option>
+                        </select>
+                        <button id="btn-test-sound" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all">▶ שמע</button>
+                    </div>
+                </div>
             </div>
 
-            <!-- כפתור סיום מהיר / מעבר לטורניר / שליחה לוואטסאפ -->
-            <div class="flex gap-2">
-                <button onclick="switchTab('tournament')" class="flex-1 bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-300 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all">
-                    <span>🏆</span> ממשיכים לטורניר
-                </button>
-                <button id="btn-whatsapp-live" class="flex-1 bg-emerald-900/40 hover:bg-emerald-800/50 border border-emerald-500/40 text-emerald-300 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all">
-                    <span>💬</span> שלח מצב לוואטסאפ
+            <!-- כפתור שליחה לוואטסאפ של השולחן החי -->
+            <div class="flex justify-end">
+                <button id="btn-whatsapp-live" class="bg-emerald-900/50 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/30 font-bold px-3 py-1.5 rounded-xl text-xs transition-all">
+                    💬 שלח מצב שולחן לוואטסאפ
                 </button>
             </div>
 
-            <!-- רשימת שחקנים בשולחן -->
+            <!-- רשימת השחקנים בשולחן החי -->
             <div id="live-players-list" class="space-y-3"></div>
         </section>
 
-        <!-- לשונית 2: טורניר (7 דקות לשלב + בליינדים מדויקים + צלצול חזק) -->
+        <!-- לשונית 2: טורניר ושעון בליינדים -->
         <section id="view-tournament" class="hidden space-y-4">
-            <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 text-center space-y-4 shadow-xl">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-lg">שלב <span id="t-level">1</span> / 9</span>
-                    <span class="text-xs text-slate-400">7 דקות לכל שלב</span>
-                </div>
-
-                <div>
-                    <div class="text-xs text-slate-400 mb-1">בליינדים נוכחיים</div>
-                    <div id="t-blinds" class="text-3xl sm:text-4xl font-black text-amber-400 tracking-wider">20 / 40</div>
-                </div>
-
-                <div id="t-timer" class="text-5xl sm:text-6xl font-black text-white font-mono tracking-tight">07:00</div>
-
-                <div class="flex justify-center gap-2 pt-2">
-                    <button id="btn-t-start" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-5 py-2.5 rounded-xl text-sm transition-all">▶ הפעל</button>
-                    <button id="btn-t-pause" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-5 py-2.5 rounded-xl text-sm transition-all">⏸ השהה</button>
-                    <button id="btn-t-next" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition-all">⏭ שלב הבא</button>
-                    <button id="btn-t-reset" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 font-bold px-4 py-2.5 rounded-xl text-sm border border-rose-700/50 transition-all">↺ איפוס</button>
+            <!-- שעון הטורניר -->
+            <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 text-center space-y-3 shadow-xl">
+                <div class="text-xs font-bold text-amber-400">⏱️ שלב <span id="t-level">1</span> • בליינדים: <span id="t-blinds" class="text-white font-black">20 / 40</span></div>
+                <div id="t-timer" class="text-5xl font-black text-white tracking-wider font-mono">07:00</div>
+                <div class="flex items-center justify-center gap-2 pt-1">
+                    <button id="btn-t-start" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2 rounded-xl text-xs transition-all">▶ התחל</button>
+                    <button id="btn-t-pause" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs transition-all">⏸ השהה</button>
+                    <button id="btn-t-next" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition-all">⏭ שלב הבא</button>
+                    <button id="btn-t-reset" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 font-bold px-3 py-2 rounded-xl text-xs transition-all">🔄 אפס</button>
                 </div>
             </div>
 
@@ -286,32 +290,15 @@
                 </div>
             </div>
 
-            <div class="border-t border-slate-800 pt-3 space-y-2">
-                <div class="flex items-center justify-between">
-                    <div class="text-xs font-bold text-amber-400">🏆 תוצאות טורניר (קופה: <span id="t-modal-pot">0</span> ₪):</div>
-                    <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
-                        <input type="checkbox" id="t-split-12" class="rounded accent-amber-500">
-                        <span>חלוקה שווה (1 ו-2)</span>
-                    </label>
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <input type="text" id="t-win-1" placeholder="מקום 1 (שם)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                    <input type="text" id="t-win-2" placeholder="מקום 2 (שם)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                    <input type="text" id="t-win-3" placeholder="מקום 3 (שם)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <input type="number" id="t-prize-1" placeholder="פרס 1 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                    <input type="number" id="t-prize-2" placeholder="פרס 2 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                    <input type="number" id="t-prize-3" value="50" placeholder="פרס 3 (50₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1.5 text-xs text-white">
-                </div>
-            </div>
-
             <div class="flex gap-2 pt-2">
                 <button id="btn-confirm-close" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm transition-all">שמור לליגה</button>
                 <button id="btn-cancel-close" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">ביטול</button>
             </div>
         </div>
     </div>
+
+    <!-- באנר הכרזת 200+ לכל השחקנים -->
+    <div id="milestone-banner" class="fixed top-24 left-1/2 -translate-x-1/2 w-[90%] max-w-md bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border-2 border-white text-white px-5 py-4 rounded-2xl shadow-2xl text-base sm:text-lg font-black z-[60] hidden text-center animate-bounce"></div>
 
     <!-- חלונית שאלה: האם ממשיכים לטורניר? (במקום confirm) -->
     <div id="continue-tourney-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -428,233 +415,205 @@
             livePlayers: [],
             gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
+            soundType: "cash-register-sound-fix",
+            lastAlert: null,
             history: [RECOVERED_DEC_10_GAME],
             timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
         };
 
         let currentUser = null; // { role: 'admin' | 'player', name: string }
         let timerInterval = null;
+        let lastSeenAlertId = null;
+        let bannerTimeout = null;
 
-        // צלילים (Web Audio API)
-        function playCoinSound() {
+        function playMp3File(filename, fallbackFn, isTest = false) {
             try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(1200, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.1);
-                gain.gain.setValueAtTime(0.2, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.15);
-            } catch (e) {}
+                const audio = new Audio(`./${filename}.mp3?v=${Date.now()}`);
+                audio.play().catch(() => {
+                    // ניסיון נוסף ללא סיומת .mp3 למקרה שהקובץ הועלה ל-GitHub ללא סיומת
+                    const audioNoExt = new Audio(`./${filename}?v=${Date.now()}`);
+                    audioNoExt.play().catch(() => {
+                        if (isTest) {
+                            showToast(`לא נמצא קובץ ${filename}.mp3 בתיקייה ב-GitHub`, true);
+                        }
+                        if (fallbackFn) fallbackFn();
+                    });
+                });
+            } catch (e) {
+                if (fallbackFn) fallbackFn();
+            }
+        }
+
+        // צלילים - MP3 מ-GitHub עם גיבוי Web Audio API
+        function playCoinSound(isTest = false) {
+            const synthFallback = () => {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const mode = state.soundType || 'coins';
+                    if (mode === 'retro') {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(987.77, ctx.currentTime);
+                        osc.frequency.setValueAtTime(1318.51, ctx.currentTime + 0.08);
+                        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.32);
+                    } else {
+                        [0, 0.07, 0.14].forEach((delay, idx) => {
+                            const osc = ctx.createOscillator();
+                            const gain = ctx.createGain();
+                            osc.type = 'sine';
+                            const freq = 2200 + idx * 350;
+                            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                            osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + delay + 0.09);
+                            gain.gain.setValueAtTime(0.22, ctx.currentTime + delay);
+                            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.12);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(ctx.currentTime + delay);
+                            osc.stop(ctx.currentTime + delay + 0.12);
+                        });
+                    }
+                } catch (e) {}
+            };
+
+            const selected = state.soundType || 'cash-register-sound-fix';
+            const mp3Files = ['cash-register-sound-fix', 'holy-sheet', 'round-bell', 'cancel-that'];
+            if (selected === 'mp3') {
+                playMp3File('cash-register-sound-fix', isTest ? null : synthFallback, isTest);
+            } else if (mp3Files.includes(selected)) {
+                playMp3File(selected, isTest ? null : synthFallback, isTest);
+            } else {
+                synthFallback();
+            }
+        }
+
+        function playCancelSound() {
+            playMp3File('cancel-that', null);
+        }
+
+        function playHolySheetSound() {
+            playMp3File('holy-sheet', null);
         }
 
         function playLoudBell() {
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                [0, 0.25, 0.5].forEach(delay => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
-                    gain.gain.setValueAtTime(0.6, ctx.currentTime + delay);
-                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.45);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(ctx.currentTime + delay);
-                    osc.stop(ctx.currentTime + delay + 0.45);
-                });
-            } catch (e) {}
+            const synthBell = () => {
+                try {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    [0, 0.25, 0.5].forEach(delay => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+                        gain.gain.setValueAtTime(0.6, ctx.currentTime + delay);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.45);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + delay);
+                        osc.stop(ctx.currentTime + delay + 0.45);
+                    });
+                } catch (e) {}
+            };
+            playMp3File('round-bell', synthBell);
+        }
+
+        function triggerMilestoneAnnouncement(alertObj, forceLocal = false) {
+            if (!alertObj || !alertObj.id) return;
+            if (!forceLocal && alertObj.id === lastSeenAlertId) return;
+            lastSeenAlertId = alertObj.id;
+            const banner = document.getElementById('milestone-banner');
+            if (banner) {
+                banner.textContent = alertObj.text;
+                banner.classList.remove('hidden');
+                playHolySheetSound();
+                if (bannerTimeout) clearTimeout(bannerTimeout);
+                bannerTimeout = setTimeout(() => banner.classList.add('hidden'), 6000);
+            }
         }
 
         function showToast(msg, isError = false) {
             const el = document.getElementById('toast-message');
+            if (!el) return;
             el.textContent = msg;
             el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 transition-all ${isError ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}`;
             el.classList.remove('hidden');
-            setTimeout(() => el.classList.add('hidden'), 2800);
+            setTimeout(() => el.classList.add('hidden'), 3200);
         }
 
         function saveState() {
-            localStorage.setItem('poker_league_v29', JSON.stringify(state));
+            try {
+                localStorage.setItem('pokerLeagueState_v2', JSON.stringify(state));
+            } catch (e) {}
             if (stateRef) {
-                set(stateRef, state).catch(err => console.warn('Sync error:', err));
+                set(stateRef, state).catch(() => {});
             }
             renderAll();
         }
 
-        // האזנה לענן
+        try {
+            const localRaw = localStorage.getItem('pokerLeagueState_v2');
+            if (localRaw) {
+                const parsed = JSON.parse(localRaw);
+                state = { ...state, ...parsed };
+            }
+        } catch (e) {}
+
         if (stateRef) {
-            onValue(stateRef, (snapshot) => {
-                const data = snapshot.val();
+            onValue(stateRef, (snap) => {
+                const data = snap.val();
                 if (data) {
                     state = {
                         savedPlayers: data.savedPlayers || state.savedPlayers,
                         livePlayers: data.livePlayers || [],
                         gameDate: data.gameDate || new Date().toISOString().split('T')[0],
                         hostName: data.hostName || "",
+                        soundType: data.soundType || "cash-register-sound-fix",
+                        lastAlert: data.lastAlert || null,
                         history: data.history || [],
                         timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
                     };
+                    populateAuthSelect();
+                    if (state.lastAlert) {
+                        triggerMilestoneAnnouncement(state.lastAlert);
+                    }
                     renderAll();
                 }
             });
-        } else {
-            const local = localStorage.getItem('poker_league_v29');
-            if (local) state = JSON.parse(local);
         }
 
-        document.getElementById('live-game-date').addEventListener('change', (e) => {
-            state.gameDate = e.target.value || new Date().toISOString().split('T')[0];
-            saveState();
-        });
-
-        // כניסה והזדהות
-        function populateAuthSelect() {
-            const sel = document.getElementById('auth-player-select');
-            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (Admin)</option>';
-            (state.savedPlayers || []).forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p.name;
-                opt.textContent = `👤 ${p.name}`;
-                sel.appendChild(opt);
-            });
-        }
-
-        document.getElementById('btn-auth-submit').addEventListener('click', () => {
-            const who = document.getElementById('auth-player-select').value;
-            const pin = document.getElementById('auth-pin-input').value.trim();
-
-            if (who === '__ADMIN__') {
-                if (pin === '1234') {
-                    currentUser = { role: 'admin', name: 'מנהל' };
-                } else {
-                    showToast('קוד מנהל שגוי', true);
-                    return;
-                }
-            } else {
-                const found = (state.savedPlayers || []).find(p => p.name === who);
-                if (found && (found.pin === pin || pin === '1234')) {
-                    currentUser = { role: 'player', name: found.name };
-                } else {
-                    showToast('קוד אישי שגוי', true);
-                    return;
-                }
-            }
-
-            document.getElementById('auth-modal').classList.add('hidden');
-            document.getElementById('top-current-user').textContent = currentUser.role === 'admin' ? '👑 מנהל' : currentUser.name;
-            renderAll();
-            showToast(`ברוך הבא, ${currentUser.name}!`);
-        });
-
-        document.getElementById('btn-switch-user').addEventListener('click', () => {
-            populateAuthSelect();
-            document.getElementById('auth-pin-input').value = '';
-            document.getElementById('auth-modal').classList.remove('hidden');
-        });
-
-        // מעבר לשוניות
-        window.switchTab = function(tab) {
-            ['live', 'tournament', 'last5', 'league', 'history'].forEach(t => {
-                document.getElementById(`view-${t}`).classList.add('hidden');
-                const btn = document.getElementById(`tab-${t}`);
-                btn.className = 'tab-btn bg-slate-900/90 text-slate-300 hover:bg-slate-800 rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all border border-slate-800';
-            });
-            document.getElementById(`view-${tab}`).classList.remove('hidden');
-            document.getElementById(`tab-${tab}`).className = 'tab-btn bg-emerald-600 text-white rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all shadow-md';
-        };
-
-        // הוספת שחקן חדש
-        document.getElementById('btn-add-player').addEventListener('click', () => {
-            const name = document.getElementById('new-player-name').value.trim();
-            const pin = document.getElementById('new-player-pin').value.trim() || '0000';
-            if (!name) return showToast('הקלד שם שחקן', true);
-            if (!state.savedPlayers.some(p => p.name === name)) {
-                state.savedPlayers.push({ name, pin });
-            }
-            if (!state.livePlayers.some(p => p.name === name)) {
-                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
-            }
-            document.getElementById('new-player-name').value = '';
-            document.getElementById('new-player-pin').value = '';
-            saveState();
-            showToast(`${name} נוסף לשולחן!`);
-        });
-
-        // הוספה/הסרה מרשימת שמורים
-        window.toggleSavedPlayer = function(name) {
-            const idx = state.livePlayers.findIndex(p => p.name === name);
-            if (idx > -1) {
-                state.livePlayers.splice(idx, 1);
-            } else {
-                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
-            }
-            saveState();
-        };
-
-        window.toggleTournamentPlayer = function(playerName) {
-            const p = state.livePlayers.find(x => x.name === playerName);
-            if (!p) return;
-            p.inTournament = !p.inTournament;
-            playCoinSound();
-            saveState();
-        };
-
-        window.toggleHostPaid = function(playerName) {
-            if (!currentUser) return;
-            if (currentUser.role !== 'admin' && currentUser.name !== playerName) return;
-            if (playerName === state.hostName) return showToast('המארח פטור מתשלום לעצמו', false);
-            const p = state.livePlayers.find(x => x.name === playerName);
-            if (p) {
-                p.paidHost = !p.paidHost;
-                playCoinSound();
-                saveState();
-            }
-        };
-
-        document.getElementById('host-select').addEventListener('change', (e) => {
-            state.hostName = e.target.value;
-            saveState();
-        });
-
-        document.getElementById('btn-reset-table').addEventListener('click', () => {
-            state.livePlayers = [];
-            state.hostName = '';
-            state.gameDate = new Date().toISOString().split('T')[0];
-            saveState();
-            showToast('השולחן אופס');
-        });
-
-        // סגירת ערב / הזנה ידנית
         function updateCloseBalance() {
             let sumIn = 0;
             let sumOut = 0;
             document.querySelectorAll('[data-cashout]').forEach(inp => {
                 const name = inp.getAttribute('data-cashout');
+                const cashout = Number(inp.value || 0);
                 const manualInEl = document.querySelector(`[data-manual-in="${name}"]`);
                 const liveP = state.livePlayers.find(x => x.name === name);
                 const totalIn = liveP ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0) : Number(manualInEl?.value || 0);
                 sumIn += totalIn;
-                sumOut += Number(inp.value || 0);
+                sumOut += cashout;
             });
             document.getElementById('bal-in').textContent = sumIn;
             document.getElementById('bal-out').textContent = sumOut;
             const diff = sumOut - sumIn;
             const diffEl = document.getElementById('bal-diff');
+            const confirmBtn = document.getElementById('btn-confirm-close');
             if (diff === 0) {
                 diffEl.textContent = 'מאוזן ✓';
                 diffEl.className = 'text-emerald-400';
+                if (confirmBtn) confirmBtn.classList.remove('opacity-50');
             } else if (diff > 0) {
                 diffEl.textContent = `עודף: +${diff} ₪`;
                 diffEl.className = 'text-amber-400';
+                if (confirmBtn) confirmBtn.classList.add('opacity-50');
             } else {
                 diffEl.textContent = `חוסר: ${diff} ₪`;
                 diffEl.className = 'text-rose-400';
+                if (confirmBtn) confirmBtn.classList.add('opacity-50');
             }
         }
 
@@ -663,45 +622,10 @@
             return count > 0 ? count * 50 : 250;
         }
 
-        function syncTourneyPrizes(changed) {
-            const pool = getTourneyPool();
-            const p3El = document.getElementById('t-prize-3');
-            const p3 = document.getElementById('t-win-3').value.trim() ? Number(p3El.value || 50) : 0;
-            const rem = Math.max(0, pool - p3);
-            const split = document.getElementById('t-split-12').checked;
-            const p1El = document.getElementById('t-prize-1');
-            const p2El = document.getElementById('t-prize-2');
-
-            if (split) {
-                const half = Math.floor(rem / 2);
-                p1El.value = half;
-                p2El.value = rem - half;
-            } else if (changed === 1) {
-                const v1 = Math.max(0, Math.min(rem, Number(p1El.value || 0)));
-                p2El.value = rem - v1;
-            } else if (changed === 2) {
-                const v2 = Math.max(0, Math.min(rem, Number(p2El.value || 0)));
-                p1El.value = rem - v2;
-            }
-        }
-
-        document.getElementById('t-split-12').addEventListener('change', () => syncTourneyPrizes(0));
-        document.getElementById('t-prize-1').addEventListener('input', () => syncTourneyPrizes(1));
-        document.getElementById('t-prize-2').addEventListener('input', () => syncTourneyPrizes(2));
-        document.getElementById('t-win-3').addEventListener('input', () => {
-            if (document.getElementById('t-win-3').value.trim() && !document.getElementById('t-prize-3').value) {
-                document.getElementById('t-prize-3').value = 50;
-            }
-            syncTourneyPrizes(0);
-        });
-        document.getElementById('t-prize-3').addEventListener('input', () => syncTourneyPrizes(0));
-
         function openCloseModal(isManual = false) {
             document.getElementById('modal-evening-title').textContent = isManual ? '➕ הזן ערב/טורניר ידנית' : '🏁 סגירת ערב ושמירה לליגה';
             document.getElementById('close-date').value = state.gameDate || new Date().toISOString().split('T')[0];
             document.getElementById('close-host').value = state.hostName || '';
-            document.getElementById('t-modal-pot').textContent = getTourneyPool();
-            document.getElementById('t-prize-3').value = 50;
             const container = document.getElementById('close-players-inputs');
             container.innerHTML = '';
 
@@ -734,6 +658,8 @@
             const date = document.getElementById('close-date').value || state.gameDate || new Date().toISOString().split('T')[0];
             const host = document.getElementById('close-host').value.trim();
             const players = [];
+            let sumIn = 0;
+            let sumOut = 0;
 
             document.querySelectorAll('[data-cashout]').forEach(inp => {
                 const name = inp.getAttribute('data-cashout');
@@ -741,23 +667,24 @@
                 const manualInEl = document.querySelector(`[data-manual-in="${name}"]`);
                 const liveP = state.livePlayers.find(x => x.name === name);
                 const totalIn = liveP ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0) : Number(manualInEl?.value || 0);
+                sumIn += totalIn;
+                sumOut += cashout;
                 if (totalIn > 0 || cashout > 0) {
                     players.push({ name, totalIn, cashout, net: cashout - totalIn });
                 }
             });
 
-            const winners = [];
-            [1, 2, 3].forEach(place => {
-                const wName = document.getElementById(`t-win-${place}`).value.trim();
-                const wPrize = Number(document.getElementById(`t-prize-${place}`).value || 0);
-                if (wName) winners.push({ place, name: wName, prize: wPrize });
-            });
+            if (sumIn !== sumOut) {
+                const diff = sumOut - sumIn;
+                showToast(`הקופה לא מאוזנת (${diff > 0 ? 'עודף +' + diff : 'חוסר ' + diff} ₪)! יש לאזן לפני השמירה.`, true);
+                return;
+            }
 
             state.history.unshift({
                 date,
                 host,
                 players,
-                tournament: winners.length ? { winners } : null
+                tournament: null
             });
 
             const isClosingLive = document.getElementById('modal-evening-title').textContent.includes('סגירת ערב');
@@ -946,6 +873,13 @@
             document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-manual-history').classList.toggle('hidden', !isAdmin);
             document.getElementById('t-close-panel').classList.toggle('hidden', !isAdmin);
+            document.getElementById('top-host-pot-box').classList.toggle('hidden', !isAdmin);
+
+            const soundSel = document.getElementById('buyin-sound-select');
+            if (soundSel) {
+                const validVal = state.soundType === 'mp3' ? 'cash-register-sound-fix' : (state.soundType || 'cash-register-sound-fix');
+                soundSel.value = validVal;
+            }
 
             // קופות עליונות
             const totalChips = state.livePlayers.reduce((sum, p) => sum + (p.buyIns || []).reduce((s, b) => s + b.amount, 0), 0);
@@ -1025,10 +959,13 @@
                                     ${p.inTournament ? `<span class="bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg">טורניר: +50 ₪</span>` : ''}
                                     <span class="bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-black px-2 py-0.5 rounded-lg">סה"כ: ${grandTotal} ₪</span>
                                 </div>
-                                <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 ${isHost ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : isPaidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
-                                    ${isHost ? '👑 מארח (פטור)' : isPaidHost ? '🏠 שולם למארח ✓' : '+50 ₪ למארח'}
-                                </button>
+                                ${isAdmin ? `
+                                    <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 ${isHost ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : isPaidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
+                                        ${isHost ? '👑 מארח (פטור)' : isPaidHost ? '🏠 שולם למארח ✓' : '+50 ₪ למארח'}
+                                    </button>
+                                ` : ''}
                             </div>
+
                             ${canEdit ? `
                                 <div class="flex items-center justify-around py-1">
                                     <button onclick="addBuyIn('${p.name}', 20)" class="poker-chip chip-20">20</button>
@@ -1036,63 +973,100 @@
                                     <button onclick="addBuyIn('${p.name}', 50)" class="poker-chip chip-50">50</button>
                                     <button onclick="addBuyIn('${p.name}', 100)" class="poker-chip chip-100">100</button>
                                 </div>
-                            ` : '<div class="text-[11px] text-slate-500 text-center">🔒 צפייה בלבד</div>'}
-                            <div class="bg-slate-950/60 rounded-xl p-2.5 flex flex-wrap items-center gap-1.5">
-                                <span class="text-[11px] text-slate-400 font-semibold ml-1">כניסות (${buyIns.length}):</span>
-                                ${chipsHtml}
+                            ` : '<div class="text-[11px] text-slate-500 text-center py-1">🔒 צפייה בלבד</div>'}
+
+                            <div class="bg-slate-950/70 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] text-slate-400 font-bold ml-1">כניסות (${buyIns.length}):</span>
+                                    ${chipsHtml}
+                                </div>
+                                ${isAdmin && buyIns.length > 0 ? `
+                                    <button onclick="undoLastBuyIn('${p.name}')" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50 px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-all">
+                                        ↩️ בטל אחרונה
+                                    </button>
+                                ` : ''}
                             </div>
                         </div>
                     `;
                 }).join('');
             }
 
-            // טבלת 5 משחקים אחרונים וטבלת ליגה
+            // טבלת 5 משחקים אחרונים וטבלת ליגה (דירוג משולב + פירוט משחקי קאש, טורנירים ומקומות זכייה)
             const calcStats = (games) => {
                 const map = {};
                 const ensure = (name) => {
-                    if (!map[name]) map[name] = { name, net: 0, games: 0 };
+                    if (!map[name]) {
+                        map[name] = {
+                            name,
+                            cashNet: 0,
+                            cashGames: 0,
+                            tourneyNet: 0,
+                            tourneyGames: 0,
+                            p1: 0,
+                            p2: 0,
+                            p3: 0,
+                            totalNet: 0
+                        };
+                    }
                 };
                 games.forEach(g => {
-                    const seenInGame = new Set();
                     (g.players || []).forEach(p => {
                         ensure(p.name);
-                        map[p.name].net += (p.net || 0);
-                        map[p.name].games += 1;
-                        seenInGame.add(p.name);
+                        map[p.name].cashNet += (p.net || 0);
+                        map[p.name].cashGames += 1;
                     });
                     if (g.tournament) {
-                        const participants = g.tournament.participants || [];
+                        const participants = new Set(g.tournament.participants || (g.players || []).map(x => x.name));
+                        (g.tournament.winners || []).forEach(w => participants.add(w.name));
+
                         participants.forEach(name => {
                             ensure(name);
-                            map[name].net -= 50;
-                            if (!seenInGame.has(name)) {
-                                map[name].games += 1;
-                                seenInGame.add(name);
-                            }
+                            map[name].tourneyGames += 1;
+                            map[name].tourneyNet -= 50;
                         });
                         (g.tournament.winners || []).forEach(w => {
                             ensure(w.name);
-                            map[w.name].net += (w.prize || 0);
-                            if (!seenInGame.has(w.name)) {
-                                map[w.name].games += 1;
-                                seenInGame.add(w.name);
-                            }
+                            map[w.name].tourneyNet += (w.prize || 0);
+                            if (w.place === 1) map[w.name].p1 += 1;
+                            if (w.place === 2) map[w.name].p2 += 1;
+                            if (w.place === 3) map[w.name].p3 += 1;
                         });
                     }
                 });
-                return Object.values(map).sort((a, b) => b.net - a.net);
+                return Object.values(map).map(r => ({
+                    ...r,
+                    totalNet: r.cashNet + r.tourneyNet
+                })).sort((a, b) => b.totalNet - a.totalNet);
             };
 
             const renderTable = (elId, rows) => {
                 const el = document.getElementById(elId);
                 el.innerHTML = rows.length === 0
                     ? '<div class="text-xs text-slate-500 text-center py-4">אין נתונים עדיין</div>'
-                    : rows.map((r, i) => `
-                        <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2.5 rounded-xl text-xs">
-                            <span class="font-bold text-white">${i + 1}. ${r.name} <span class="text-slate-400 font-normal">(${r.games} משחקים)</span></span>
-                            <span class="font-black ${r.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.net >= 0 ? '+' : ''}${r.net} ₪</span>
+                    : rows.map((r, i) => {
+                        const medals = [];
+                        if (r.p1 > 0) medals.push(`🥇 ${r.p1}×מקום 1`);
+                        if (r.p2 > 0) medals.push(`🥈 ${r.p2}×מקום 2`);
+                        if (r.p3 > 0) medals.push(`🥉 ${r.p3}×מקום 3`);
+                        const medalsText = medals.length ? ` <span class="text-amber-300">(${medals.join(' • ')})</span>` : '';
+
+                        return `
+                        <div class="bg-slate-950/60 border border-slate-800/70 px-3 py-2.5 rounded-xl text-xs space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-black text-white text-sm">${i + 1}. ${r.name}</span>
+                                <span class="font-black text-sm ${r.totalNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.totalNet >= 0 ? '+' : ''}${r.totalNet} ₪</span>
+                            </div>
+                            <div class="flex items-center justify-between pt-1 border-t border-slate-800/60 text-[11px]">
+                                <span class="text-slate-300">🎲 קאש (${r.cashGames} משחקים):</span>
+                                <span class="font-bold ${r.cashNet >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${r.cashNet >= 0 ? '+' : ''}${r.cashNet} ₪</span>
+                            </div>
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-300">🏆 טורניר (${r.tourneyGames} טורנירים)${medalsText}:</span>
+                                <span class="font-bold ${r.tourneyNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${r.tourneyNet >= 0 ? '+' : ''}${r.tourneyNet} ₪</span>
+                            </div>
                         </div>
-                    `).join('');
+                    `;
+                    }).join('');
             };
 
             renderTable('last5-table', calcStats((state.history || []).slice(0, 5)));
@@ -1197,12 +1171,35 @@
         window.addBuyIn = function(playerName, amount) {
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p) return;
+            const prevSum = (p.buyIns || []).reduce((s, b) => s + Number(b.amount || 0), 0);
             const now = new Date();
             const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
             if (!p.buyIns) p.buyIns = [];
-            p.buyIns.push({ amount, time });
-            playCoinSound();
+            p.buyIns.push({ amount: Number(amount), time });
+            const newSum = prevSum + Number(amount);
+
+            if (prevSum < 200 && newSum >= 200) {
+                const alertObj = {
+                    id: `${playerName}_${newSum}_${Date.now()}`,
+                    text: `🚨 שימו לב! ${playerName} ${newSum} ₪ בפנים!`
+                };
+                state.lastAlert = alertObj;
+                saveState();
+                triggerMilestoneAnnouncement(alertObj, true);
+            } else {
+                playCoinSound();
+                saveState();
+            }
+        };
+
+        window.undoLastBuyIn = function(playerName) {
+            if (currentUser?.role !== 'admin') return;
+            const p = state.livePlayers.find(x => x.name === playerName);
+            if (!p || !p.buyIns || p.buyIns.length === 0) return;
+            const removed = p.buyIns.pop();
+            playCancelSound();
             saveState();
+            showToast(`בוטלה רכישה אחרונה (${removed.amount} ₪) של ${playerName}`);
         };
 
         document.getElementById('btn-export-json').addEventListener('click', () => {
@@ -1250,6 +1247,134 @@
             } else {
                 showToast('המשחק מ-2026-12-10 כבר קיים בהיסטוריה');
             }
+        });
+
+        window.switchTab = function(tabName) {
+            ['live', 'tournament', 'last5', 'league', 'history'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    btn.className = 'tab-btn bg-emerald-600 text-white rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all shadow-md';
+                } else {
+                    btn.className = 'tab-btn bg-slate-900/90 text-slate-300 hover:bg-slate-800 rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all border border-slate-800';
+                }
+            });
+        };
+
+        window.toggleSavedPlayer = function(name) {
+            if (currentUser?.role !== 'admin') return;
+            const exists = state.livePlayers.some(p => p.name === name);
+            if (exists) {
+                state.livePlayers = state.livePlayers.filter(p => p.name !== name);
+            } else {
+                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
+            }
+            saveState();
+        };
+
+        window.toggleHostPaid = function(name) {
+            if (currentUser?.role !== 'admin') return;
+            const p = state.livePlayers.find(x => x.name === name);
+            if (!p || p.name === state.hostName) return;
+            p.paidHost = p.paidHost === false ? true : false;
+            saveState();
+        };
+
+        window.toggleTournamentPlayer = function(name) {
+            if (currentUser?.role !== 'admin') return;
+            const p = state.livePlayers.find(x => x.name === name);
+            if (!p) return;
+            p.inTournament = !p.inTournament;
+            saveState();
+        };
+
+        document.getElementById('live-game-date').addEventListener('change', (e) => {
+            if (currentUser?.role !== 'admin') return;
+            state.gameDate = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('host-select').addEventListener('change', (e) => {
+            if (currentUser?.role !== 'admin') return;
+            state.hostName = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('buyin-sound-select').addEventListener('change', (e) => {
+            state.soundType = e.target.value;
+            saveState();
+        });
+
+        document.getElementById('btn-test-sound').addEventListener('click', () => {
+            playCoinSound(true);
+        });
+
+        document.getElementById('btn-add-player').addEventListener('click', () => {
+            if (currentUser?.role !== 'admin') return;
+            const nameInp = document.getElementById('new-player-name');
+            const pinInp = document.getElementById('new-player-pin');
+            const name = nameInp.value.trim();
+            const pin = pinInp.value.trim() || '1234';
+            if (!name) return showToast('הכנס שם שחקן', true);
+            if (!state.savedPlayers.some(s => s.name === name)) {
+                state.savedPlayers.push({ name, pin });
+            }
+            if (!state.livePlayers.some(l => l.name === name)) {
+                state.livePlayers.push({ name, buyIns: [], paidHost: true, inTournament: false });
+            }
+            nameInp.value = '';
+            pinInp.value = '';
+            populateAuthSelect();
+            saveState();
+            showToast(`${name} נוסף לשולחן!`);
+        });
+
+        document.getElementById('btn-reset-table').addEventListener('click', () => {
+            if (currentUser?.role !== 'admin') return;
+            state.livePlayers = [];
+            state.hostName = '';
+            state.gameDate = new Date().toISOString().split('T')[0];
+            saveState();
+            showToast('השולחן אופס');
+        });
+
+        function populateAuthSelect() {
+            const sel = document.getElementById('auth-player-select');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (Admin)</option>' +
+                (state.savedPlayers || []).map(p => {
+                    const pName = typeof p === 'string' ? p : p.name;
+                    return `<option value="${pName}" ${prev === pName ? 'selected' : ''}>🎲 ${pName}</option>`;
+                }).join('');
+        }
+
+        function handleAuthLogin() {
+            const who = document.getElementById('auth-player-select').value;
+            const pin = document.getElementById('auth-pin-input').value.trim();
+            if (who === '__ADMIN__') {
+                if (pin !== '1234') return showToast('קוד מנהל שגוי (ברירת מחדל: 1234)', true);
+                currentUser = { role: 'admin', name: 'מנהל' };
+            } else {
+                const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
+                const expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+                const isValid = expectedPin ? (pin === expectedPin || pin === '1234') : (pin === '1234' || pin.length === 4);
+                if (!sp || !isValid) return showToast(`קוד שחקן שגוי (נסה קוד אישי או 1234)`, true);
+                currentUser = { role: 'player', name: typeof sp === 'string' ? sp : sp.name };
+            }
+            document.getElementById('top-current-user').textContent = currentUser.name;
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('auth-pin-input').value = '';
+            renderAll();
+        }
+
+        document.getElementById('btn-auth-submit').addEventListener('click', handleAuthLogin);
+        document.getElementById('auth-pin-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleAuthLogin();
+        });
+        document.getElementById('btn-switch-user').addEventListener('click', () => {
+            populateAuthSelect();
+            document.getElementById('auth-modal').classList.remove('hidden');
         });
 
         populateAuthSelect();
