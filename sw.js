@@ -2,7 +2,8 @@ const CACHE_NAME = 'poker-league-v2.9.9.3';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
