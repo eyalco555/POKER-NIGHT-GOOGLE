@@ -3,6 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#022c22">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ליגת הפוקר">
+    <link rel="manifest" href="./manifest.json">
     <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.3)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -326,24 +331,24 @@
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div class="text-center space-y-1">
+                <div class="text-center space-y-1">
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
                     <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.3</span>
                 </div>
-                <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי (4 ספרות)</p>
+                <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs text-slate-400 font-semibold mb-1">מי אתה?</label>
                     <select id="auth-player-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                        <option value="__ADMIN__">👑 מנהל השולחן (Admin)</option>
+                        <option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs text-slate-400 font-semibold mb-1">קוד אישי (4 ספרות)</label>
-                    <input type="password" id="auth-pin-input" maxlength="4" inputmode="numeric" placeholder="****" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
-                    <p class="text-[11px] text-slate-400 mt-1 text-center">קוד מנהל ברירת מחדל: 1234</p>
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">קוד אישי</label>
+                    <input type="password" id="auth-pin-input" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <button id="btn-auth-submit" onclick="handleAuthLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg cursor-pointer">
                     כניסה לשולחן
@@ -409,7 +414,7 @@
 
         let state = {
             savedPlayers: [
-                { name: "אייל", pin: "1111" },
+                { name: "אייל", pin: "230276" },
                 { name: "עמי", pin: "2222" },
                 { name: "אודי", pin: "3333" },
                 { name: "דודי", pin: "4444" },
@@ -942,16 +947,16 @@
                     hostBadge.classList.add('hidden');
                 }
             }
-
-            // שולחן חי (הקפצת השחקן המחובר לראש הרשימה לנוחות מקסימלית)
+            // שולחן חי (הקפצת השחקן המחובר או אייל לראש הרשימה לנוחות מקסימלית)
             const liveEl = document.getElementById('live-players-list');
             if (state.livePlayers.length === 0) {
                 liveEl.innerHTML = '<div class="text-center text-slate-500 text-xs py-8">אין שחקנים בשולחן עדיין. המנהל יכול להוסיף שחקנים למעלה.</div>';
             } else {
                 const orderedLivePlayers = [...state.livePlayers].sort((a, b) => {
-                    if (currentUser?.role === 'player') {
-                        if (a.name === currentUser.name) return -1;
-                        if (b.name === currentUser.name) return 1;
+                    const targetName = currentUser?.name === 'מנהל' ? 'אייל' : currentUser?.name;
+                    if (targetName) {
+                        if (a.name === targetName) return -1;
+                        if (b.name === targetName) return 1;
                     }
                     return 0;
                 });
@@ -1366,30 +1371,41 @@
             const sel = document.getElementById('auth-player-select');
             if (!sel) return;
             const prev = sel.value;
-            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (Admin)</option>' +
+            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>' +
                 (state.savedPlayers || []).map(p => {
                     const pName = typeof p === 'string' ? p : p.name;
                     return `<option value="${pName}" ${prev === pName ? 'selected' : ''}>🎲 ${pName}</option>`;
                 }).join('');
         }
 
-        function handleAuthLogin() {
-            const who = document.getElementById('auth-player-select').value;
-            const pin = document.getElementById('auth-pin-input').value.trim();
-            if (who === '__ADMIN__') {
-                if (pin !== '1234') return showToast('קוד מנהל שגוי (ברירת מחדל: 1234)', true);
-                currentUser = { role: 'admin', name: 'מנהל' };
-            } else {
-                const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
-                const expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
-                const isValid = expectedPin ? (pin === expectedPin || pin === '1234') : (pin === '1234' || pin.length === 4);
-                if (!sp || !isValid) return showToast(`קוד שחקן שגוי (נסה קוד אישי או 1234)`, true);
-                currentUser = { role: 'player', name: typeof sp === 'string' ? sp : sp.name };
-            }
+        const ADMIN_PIN = '230276';
+
+        function applyLoggedInUser(userObj) {
+            currentUser = userObj;
+            try {
+                localStorage.setItem('pokerLeagueUser_v2', JSON.stringify(currentUser));
+            } catch (e) {}
             document.getElementById('top-current-user').textContent = currentUser.name;
             document.getElementById('auth-modal').classList.add('hidden');
             document.getElementById('auth-pin-input').value = '';
             renderAll();
+        }
+
+        function handleAuthLogin() {
+            const who = document.getElementById('auth-player-select').value;
+            const pin = document.getElementById('auth-pin-input').value.trim();
+            if (who === '__ADMIN__') {
+                if (pin !== ADMIN_PIN) return showToast('קוד מנהל שגוי', true);
+                applyLoggedInUser({ role: 'admin', name: 'אייל (מנהל)' });
+            } else if (who === 'אייל') {
+                if (pin !== ADMIN_PIN) return showToast('קוד אישי שגוי', true);
+                applyLoggedInUser({ role: 'admin', name: 'אייל' });
+            } else {
+                const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
+                const expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+                if (!sp || !expectedPin || pin !== expectedPin) return showToast('קוד שחקן שגוי', true);
+                applyLoggedInUser({ role: 'player', name: typeof sp === 'string' ? sp : sp.name });
+            }
         }
         window.handleAuthLogin = handleAuthLogin;
 
@@ -1402,6 +1418,24 @@
         document.getElementById('auth-pin-input').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleAuthLogin();
         });
+
+        // שחזור התחברות קודמת במכשיר אם קיימת
+        try {
+            const savedUserRaw = localStorage.getItem('pokerLeagueUser_v2');
+            if (savedUserRaw) {
+                const parsedUser = JSON.parse(savedUserRaw);
+                if (parsedUser && parsedUser.name && parsedUser.role) {
+                    applyLoggedInUser(parsedUser);
+                }
+            }
+        } catch (e) {}
+
+        // רישום Service Worker עבור PWA ועדכונים אוטומטיים
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
 
         populateAuthSelect();
         startTimerLoop();
