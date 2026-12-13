@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.3)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -45,7 +45,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.3</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -329,7 +329,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.3</span>
                 </div>
                 <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי (4 ספרות)</p>
             </div>
@@ -927,17 +927,35 @@
                 `;
             }).join('');
 
-            // בחירת מארח
+            // עדכון רשימת בחירת מארח
             const hostSel = document.getElementById('host-select');
-            hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' +
-                (state.savedPlayers || []).map(sp => `<option value="${sp.name}" ${state.hostName === sp.name ? 'selected' : ''}>🏠 מארח: ${sp.name}</option>`).join('');
+            if (hostSel) {
+                hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' +
+                    (state.savedPlayers || []).map(sp => `<option value="${sp.name}" ${state.hostName === sp.name ? 'selected' : ''}>👑 ${sp.name}</option>`).join('');
+            }
+            const hostBadge = document.getElementById('host-badge');
+            if (hostBadge) {
+                if (state.hostName) {
+                    hostBadge.textContent = `מארח הערב: ${state.hostName}`;
+                    hostBadge.classList.remove('hidden');
+                } else {
+                    hostBadge.classList.add('hidden');
+                }
+            }
 
-            // שולחן חי
+            // שולחן חי (הקפצת השחקן המחובר לראש הרשימה לנוחות מקסימלית)
             const liveEl = document.getElementById('live-players-list');
             if (state.livePlayers.length === 0) {
                 liveEl.innerHTML = '<div class="text-center text-slate-500 text-xs py-8">אין שחקנים בשולחן עדיין. המנהל יכול להוסיף שחקנים למעלה.</div>';
             } else {
-                liveEl.innerHTML = state.livePlayers.map(p => {
+                const orderedLivePlayers = [...state.livePlayers].sort((a, b) => {
+                    if (currentUser?.role === 'player') {
+                        if (a.name === currentUser.name) return -1;
+                        if (b.name === currentUser.name) return 1;
+                    }
+                    return 0;
+                });
+                liveEl.innerHTML = orderedLivePlayers.map(p => {
                     const buyIns = p.buyIns || [];
                     const cashTotal = buyIns.reduce((s, b) => s + b.amount, 0);
                     const tourneyCost = p.inTournament ? 50 : 0;
