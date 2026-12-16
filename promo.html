@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סרטון פרסום - ליגת הפוקר יום חמישי</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-14px) rotate(8deg); }
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.82) translateY(18px); }
+            70% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes slideUp {
+            0% { opacity: 0; transform: translateY(24px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.35); }
+            50% { box-shadow: 0 0 38px rgba(16, 185, 129, 0.8); }
+        }
+        @keyframes tapRipple {
+            0% { transform: scale(0.5); opacity: 0.95; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+        @keyframes zoomHighlight {
+            0% { transform: scale(0.95); opacity: 0.4; }
+            100% { transform: scale(1.03); opacity: 1; }
+        }
+        .animate-float { animation: floatSlow 4.5s ease-in-out infinite; }
+        .animate-pop { animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .animate-slide { animation: slideUp 0.6s ease-out forwards; }
+        .animate-glow { animation: pulseGlow 2.4s infinite; }
+        .animate-zoom-focus { animation: zoomHighlight 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* טבעת לחיצת אצבע על מסך נייד */
+        .touch-ring {
+            position: relative;
+        }
+        .touch-ring::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: inherit;
+            border: 3px solid #34d399;
+            animation: tapRipple 0.7s ease-out forwards;
+            pointer-events: none;
+        }
+
+        .poker-chip-demo {
+            width: 48px;
+            height: 48px;
+            border-radius: 9999px;
+            border: 3px dashed rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.9rem;
+            color: white;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .chip-20 { background: radial-gradient(circle, #10b981 0%, #059669 100%); }
+        .chip-30 { background: radial-gradient(circle, #eab308 0%, #ca8a04 100%); }
+        .chip-50 { background: radial-gradient(circle, #f97316 0%, #ea580c 100%); }
+        .chip-100 { background: radial-gradient(circle, #ef4444 0%, #dc2626 100%); }
+
+        /* מקלדת מספרים וירטואלית של נייד */
+        .mobile-keypad {
+            background: rgba(15, 23, 42, 0.98);
+            border-top: 1px solid rgba(71, 85, 105, 0.6);
+            border-radius: 1rem;
+            padding: 0.45rem;
+            box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
+        }
+        .key-cap {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.6rem;
+            padding: 0.35rem 0;
+            font-weight: 900;
+            font-size: 0.85rem;
+            color: #f8fafc;
+            text-align: center;
+            transition: all 0.12s ease;
+        }
+        .key-pressed {
+            background: #10b981 !important;
+            border-color: #6ee7b7 !important;
+            color: #022c22 !important;
+            transform: scale(0.93);
+        }
+
+        /* התאמת יחס מסך */
+        .stage-portrait {
+            width: 100%;
+            max-width: 400px;
+            min-height: 690px;
+            aspect-ratio: 9 / 16;
+        }
+        .stage-landscape {
+            width: 100%;
+            max-width: 820px;
+            aspect-ratio: 16 / 9;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-5 select-none">
+
+    <!-- סרגל שליטה עליון מחוץ למסגרת הסרטון -->
+    <div class="w-full max-w-2xl bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+        <div class="flex items-center gap-1.5">
+            <button id="btn-play-pause" onclick="togglePlay()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3.5 py-1.5 rounded-xl text-xs transition-all">
+                ⏸ השהה
+            </button>
+            <button onclick="restartVideo()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition-all">
+                🔄 מהתחלה
+            </button>
+            <button id="btn-sound" onclick="toggleSound()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition-all">
+                🔊 מוזיקה ואפקטים
+            </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 font-bold hidden sm:inline">פורמט:</span>
+            <button id="btn-ratio-916" onclick="setRatio('9:16')" class="bg-emerald-600/30 border border-emerald-500 text-emerald-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all">
+                📱 9:16 (וואטסאפ/סטורי)
+            </button>
+            <button id="btn-ratio-169" onclick="setRatio('16:9')" class="bg-slate-800 border border-slate-700 text-slate-400 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all">
+                🖥️ 16:9 (רחב)
+            </button>
+        </div>
+    </div>
+
+    <!-- במת הסרטון -->
+    <div id="video-stage" class="stage-portrait relative rounded-3xl overflow-hidden border-2 border-emerald-500/40 bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950 shadow-2xl flex flex-col justify-between">
+
+        <!-- שכבת רקע של ז'יטונים וקלפים מרחפים -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden opacity-20">
+            <div class="absolute -top-6 -right-6 text-7xl animate-float">♠️</div>
+            <div class="absolute top-1/4 -left-4 text-6xl animate-float" style="animation-delay: 1s;">♥️</div>
+            <div class="absolute bottom-1/4 right-4 text-6xl animate-float" style="animation-delay: 2s;">♦️</div>
+            <div class="absolute -bottom-4 left-6 text-7xl animate-float" style="animation-delay: 1.5s;">♣️</div>
+        </div>
+
+        <!-- פס התקדמות עליון בסגנון סטורי (6 שקופיות) -->
+        <div class="relative z-20 p-3 space-y-1.5">
+            <div class="grid grid-cols-6 gap-1.5" id="progress-bars">
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-0" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-1" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-2" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-3" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-4" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+                <div class="h-1.5 bg-white/20 rounded-full overflow-hidden"><div id="prog-5" class="h-full bg-emerald-400 w-0 transition-all duration-100"></div></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-emerald-300/85 font-bold px-0.5">
+                <span>🃏 ליגת הפוקר • יום חמישי</span>
+                <span id="scene-counter">1 / 6</span>
+            </div>
+        </div>
+
+        <!-- תוכן הסצנות הדינמי -->
+        <div id="scene-content" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center"></div>
+
+        <!-- תחתית קבועה עם הלוגו באנגלית בלבד -->
+        <div class="relative z-20 p-3 text-center space-y-1.5">
+            <div class="inline-flex items-center gap-2 bg-slate-950/75 border border-emerald-500/30 px-3 py-1 rounded-full text-[11px] text-slate-300 font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>סנכרון חי בזמן אמת • PWA לנייד</span>
+            </div>
+            <div class="flex items-center justify-center">
+                <div class="inline-flex items-center gap-1.5 bg-slate-950/90 border border-amber-500/40 px-4 py-1 rounded-xl shadow-lg">
+                    <span class="text-amber-400 text-xs font-black">♠</span>
+                    <span class="text-[11px] font-black tracking-widest text-amber-300 uppercase">EYAL COHEN ©</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // מנוע אודיו: מוזיקת רקע פוקר-לאונג' + אפקטי מערכת (לחיצות, ביטול, התראת 200+, פעמון)
+        let soundEnabled = true;
+        let audioCtx = null;
+        let bgMusicTimer = null;
+        let bgStep = 0;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        // מנגינת רקע נעימה וקצבית (גרוב פוקר לאונג')
+        function startBgMusic() {
+            if (bgMusicTimer) return;
+            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83]; // A2 - C3 - D3 - E3
+            const chordNotes = [220, 261.63, 329.63, 293.66];
+            bgMusicTimer = setInterval(() => {
+                if (!soundEnabled || !isPlaying) return;
+                const ctx = ensureAudioCtx();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+
+                // תו בס רך
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(bassNotes[bgStep % bassNotes.length], now);
+                g.gain.setValueAtTime(0.055, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                osc.connect(g); g.connect(ctx.destination);
+                osc.start(now); osc.stop(now + 0.35);
+
+                // אקורד אווירה בכל 2 פעימות
+                if (bgStep % 2 === 0) {
+                    const pad = ctx.createOscillator();
+                    const pg = ctx.createGain();
+                    pad.type = 'sine';
+                    pad.frequency.setValueAtTime(chordNotes[(bgStep / 2) % chordNotes.length], now);
+                    pg.gain.setValueAtTime(0.032, now);
+                    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                    pad.connect(pg); pg.connect(ctx.destination);
+                    pad.start(now); pad.stop(now + 0.66);
+                }
+                bgStep++;
+            }, 380);
+        }
+
+        function playFx(type) {
+            if (!soundEnabled) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                if (type === 'tap') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(920, now);
+                    osc.frequency.exponentialRampToValueAtTime(480, now + 0.045);
+                    g.gain.setValueAtTime(0.14, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(g); g.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.05);
+                } else if (type === 'chip') {
+                    [0, 0.06, 0.12].forEach((d, i) => {
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(2150 + i * 330, now + d);
+                        g.gain.setValueAtTime(0.18, now + d);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.11);
+                        osc.connect(g); g.connect(ctx.destination);
+                        osc.start(now + d); osc.stop(now + d + 0.11);
+                    });
+                } else if (type === 'cancel') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(460, now);
+                    osc.frequency.exponentialRampToValueAtTime(210, now + 0.22);
+                    g.gain.setValueAtTime(0.16, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(g); g.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.24);
+                } else if (type === 'alert') {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.exponentialRampToValueAtTime(920, now + 0.26);
+                    g.gain.setValueAtTime(0.22, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                    osc.connect(g); g.connect(ctx.destination);
+                    osc.start(now); osc.stop(now + 0.36);
+                } else if (type === 'bell') {
+                    [0, 0.22, 0.44].forEach(d => {
+                        const osc = ctx.createOscillator();
+                        const g = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(987.77, now + d);
+                        g.gain.setValueAtTime(0.26, now + d);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.4);
+                        osc.connect(g); g.connect(ctx.destination);
+                        osc.start(now + d); osc.stop(now + d + 0.4);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // פונקציית עזר לרינדור מקלדת מספרים וירטואלית עם הדגשת מקש נלחץ
+        function renderMobileKeypad(activeKey) {
+            const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'];
+            return `
+                <div class="mobile-keypad grid grid-cols-3 gap-1.5 mt-2" dir="ltr">
+                    ${keys.map(k => `
+                        <div class="key-cap ${activeKey === k ? 'key-pressed' : ''}">${k}</div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // 6 סצנות מונפשות עם שלבי ביניים (לחיצות מסך, פתיחת מקלדת, שעון רץ, קלוז-אפים)
+        const SCENES = [
+            // שקופית 1: עמי בוחר את שמו, מקלדת נפתחת, מזין סיסמה ונכנס
+            {
+                duration: 9500,
+                steps: [
+                    { at: 0, fx: 'chip' },
+                    { at: 1800, fx: 'tap' },
+                    { at: 3200, fx: 'tap' },
+                    { at: 4100, fx: 'tap' },
+                    { at: 5000, fx: 'tap' },
+                    { at: 5900, fx: 'tap' },
+                    { at: 7000, fx: 'chip' }
+                ],
+                render: (stepIdx) => {
+                    const selectedPlayer = stepIdx >= 1 ? '🎲 עמי' : 'בחר שחקן מהרשימה...';
+                    const dots = stepIdx < 2 ? '' : stepIdx === 2 ? '•' : stepIdx === 3 ? '••' : stepIdx === 4 ? '•••' : '••••';
+                    const activeKey = stepIdx === 2 ? '2' : stepIdx === 3 ? '5' : stepIdx === 4 ? '8' : stepIdx === 5 ? '0' : (stepIdx === 6 ? '✓' : '');
+                    const showKeyboard = stepIdx >= 1 && stepIdx <= 5;
+                    const loggedIn = stepIdx >= 6;
+
+                    if (loggedIn) {
+                        return `
+                            <div class="w-full space-y-3 animate-pop">
+                                <div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-600/30 border-2 border-emerald-400 flex items-center justify-center text-4xl shadow-2xl animate-glow">
+                                    ✅
+                                </div>
+                                <div class="inline-block bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-black px-3 py-1 rounded-full">
+                                    מחובר כ: עמי • הרשאה מאומתת
+                                </div>
+                                <h2 class="text-2xl font-black text-white">ברוך הבא לשולחן, עמי!</h2>
+                                <p class="text-xs text-slate-300 max-w-xs mx-auto">
+                                    כל שחקן נכנס עם הקוד האישי שלו ומנהל את הרכישות שלו בזמן אמת.
+                                </p>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="w-full space-y-2.5 animate-slide">
+                            <div class="space-y-0.5">
+                                <span class="text-[11px] font-black text-amber-300">♠️ ליגת הפוקר • יום חמישי</span>
+                                <h2 class="text-xl font-black text-white">כניסה אישית מהירה מהנייד</h2>
+                            </div>
+
+                            <div class="bg-slate-900/95 border border-emerald-500/40 rounded-2xl p-3 text-right space-y-2 shadow-2xl max-w-xs mx-auto">
+                                <div class="text-[11px] text-slate-400 font-bold">מי אתה?</div>
+                                <div class="bg-slate-800 border ${stepIdx === 1 ? 'border-emerald-400 touch-ring' : 'border-slate-700'} rounded-xl px-3 py-2 text-xs font-black text-white flex items-center justify-between">
+                                    <span>${selectedPlayer}</span>
+                                    <span class="text-slate-400">▼</span>
+                                </div>
+
+                                <div class="text-[11px] text-slate-400 font-bold pt-0.5">קוד אישי (4–6 ספרות)</div>
+                                <div class="bg-slate-950 border ${showKeyboard ? 'border-emerald-400 ring-2 ring-emerald-500/30' : 'border-slate-700'} rounded-xl py-2 text-center text-lg font-mono tracking-widest text-emerald-300 font-black min-h-[40px]">
+                                    ${dots || '<span class="text-slate-600 text-xs">הקש להזנת קוד</span>'}
+                                </div>
+
+                                <div class="bg-emerald-600 text-white font-black py-2 rounded-xl text-xs text-center shadow-lg">
+                                    כניסה לשולחן
+                                </div>
+
+                                ${showKeyboard ? renderMobileKeypad(activeKey) : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // שקופית 2: עמי לוחץ ורוכש 2-3 כניסות + ביטול רכישה + הדגשת סכום, שעה, כמות שחקנים ומארח
+            {
+                duration: 11500,
+                steps: [
+                    { at: 0, fx: 'tap' },
+                    { at: 2000, fx: 'chip' },    // רכישה 1: 50
+                    { at: 4200, fx: 'chip' },    // רכישה 2: 100 (סה"כ 150)
+                    { at: 6500, fx: 'cancel' },  // ביטול אחרונה (חוזר ל-50)
+                    { at: 8600, fx: 'chip' },    // רכישה 3: 100 (150)
+                    { at: 9900, fx: 'alert' }    // רכישה 4: 50 -> 200 בפנים!
+                ],
+                render: (stepIdx) => {
+                    let total = 0;
+                    let buyIns = [];
+                    let activeChip = 0;
+                    let undoTapped = false;
+
+                    if (stepIdx === 1) {
+                        total = 50; activeChip = 50;
+                        buyIns = [{ amt: 50, time: '21:10', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' }];
+                    } else if (stepIdx === 2) {
+                        total = 150; activeChip = 100;
+                        buyIns = [
+                            { amt: 50, time: '21:10', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' },
+                            { amt: 100, time: '21:42', cls: 'bg-red-500/20 border-red-500 text-red-300' }
+                        ];
+                    } else if (stepIdx === 3) {
+                        total = 50; undoTapped = true;
+                        buyIns = [{ amt: 50, time: '21:10', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' }];
+                    } else if (stepIdx === 4) {
+                        total = 150; activeChip = 100;
+                        buyIns = [
+                            { amt: 50, time: '21:10', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' },
+                            { amt: 100, time: '22:05', cls: 'bg-red-500/20 border-red-500 text-red-300' }
+                        ];
+                    } else if (stepIdx >= 5) {
+                        total = 200; activeChip = 50;
+                        buyIns = [
+                            { amt: 50, time: '21:10', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' },
+                            { amt: 100, time: '22:05', cls: 'bg-red-500/20 border-red-500 text-red-300' },
+                            { amt: 50, time: '22:38', cls: 'bg-orange-500/20 border-orange-500 text-orange-300' }
+                        ];
+                    }
+
+                    const statusNote = stepIdx === 0 ? 'הקש על ז\'יטון להוספת כניסה:'
+                        : stepIdx === 1 ? '✅ נרשמה כניסה: 50 ₪ בשעה 21:10'
+                        : stepIdx === 2 ? '✅ נרשמה כניסה: 100 ₪ בשעה 21:42'
+                        : stepIdx === 3 ? '↩️ בוטלה רכישה אחרונה (100 ₪)!'
+                        : stepIdx === 4 ? '✅ נרשמה כניסה: 100 ₪ בשעה 22:05'
+                        : '🚨 שימו לב! עמי 200 ₪ בפנים!';
+
+                    return `
+                        <div class="w-full space-y-2.5">
+                            <!-- הדגשת שורת תאריך, מספר שחקנים ומארח -->
+                            <div class="bg-slate-900/95 border border-amber-400/50 rounded-xl px-2.5 py-2 flex items-center justify-between text-[10px] font-black shadow-lg">
+                                <span class="text-emerald-300">📅 18/12/2026</span>
+                                <span class="bg-sky-500/20 border border-sky-400/40 text-sky-200 px-2 py-0.5 rounded-lg">👥 7 שחקנים</span>
+                                <span class="bg-amber-500/20 border border-amber-400/40 text-amber-200 px-2 py-0.5 rounded-lg">🏠 מארח: עמי</span>
+                            </div>
+
+                            <!-- באנר התראת 200+ או סטטוס פעולה -->
+                            <div class="${stepIdx >= 5 ? 'bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border border-white text-white animate-bounce' : undoTapped ? 'bg-rose-500/20 border border-rose-400/50 text-rose-200' : 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-200'} px-3 py-1.5 rounded-xl text-xs font-black transition-all">
+                                ${statusNote}
+                            </div>
+
+                            <!-- כרטיס השחקן של עמי -->
+                            <div class="bg-slate-900/95 border border-emerald-500/50 rounded-2xl p-3 space-y-2.5 text-right shadow-2xl">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-black text-white text-base">עמי</span>
+                                        <span class="bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black px-2 py-0.5 rounded-full">🥇 #1</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-xs font-black px-2.5 py-0.5 rounded-lg transition-all scale-105">
+                                            משחק: ${total} ₪
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- 4 כפתורי ז'יטונים עגולים -->
+                                <div class="flex items-center justify-around py-1">
+                                    ${[20, 30, 50, 100].map(val => `
+                                        <div class="poker-chip-demo chip-${val} ${activeChip === val ? 'scale-115 ring-4 ring-white touch-ring' : ''}">
+                                            ${val}
+                                        </div>
+                                    `).join('')}
+                                </div>
+
+                                <!-- פירוט כניסות ושעות + כפתור ביטול אחרונה -->
+                                <div class="bg-slate-950/90 rounded-xl p-2 flex items-center justify-between gap-1.5 text-[10px] font-bold min-h-[38px]">
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        <span class="text-slate-400">כניסות (${buyIns.length}):</span>
+                                        ${buyIns.length === 0 ? '<span class="text-slate-500">0</span>' : buyIns.map(b => `
+                                            <span class="px-1.5 py-0.5 rounded border ${b.cls}">${b.amt}₪ • ${b.time}</span>
+                                        `).join('')}
+                                    </div>
+                                    <span class="${undoTapped ? 'bg-rose-600 text-white touch-ring' : 'bg-rose-900/70 text-rose-200 border border-rose-700/50'} px-2 py-1 rounded-lg shrink-0">
+                                        ↩️ בטל אחרונה
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // שקופית 3: הזנה חיה במקלדת הנייד והתראת איזון הקופה בזמן אמת
+            {
+                duration: 10500,
+                steps: [
+                    { at: 0, fx: 'tap' },
+                    { at: 2000, fx: 'tap' },
+                    { at: 3200, fx: 'tap' },
+                    { at: 4400, fx: 'tap' },
+                    { at: 6800, fx: 'tap' },
+                    { at: 8200, fx: 'chip' }
+                ],
+                render: (stepIdx) => {
+                    // כניסות כוללות בשולחן: 800 ₪ (עמי 200 + אודי 200 + שאר השולחן 400)
+                    let amiVal = '';
+                    let activeKey = '';
+                    if (stepIdx === 1) { amiVal = '5'; activeKey = '5'; }
+                    else if (stepIdx === 2) { amiVal = '52'; activeKey = '2'; }
+                    else if (stepIdx === 3 || stepIdx === 4) { amiVal = '520'; activeKey = stepIdx === 3 ? '0' : ''; }
+                    else if (stepIdx >= 5) { amiVal = '560'; activeKey = stepIdx === 5 ? '6' : '✓'; }
+
+                    const amiNum = Number(amiVal || 0);
+                    const totalOut = amiNum + 240; // אודי 240 ₪
+                    const diff = totalOut - 800;
+                    const isBalanced = diff === 0;
+                    const showKeyboard = stepIdx >= 1 && stepIdx <= 5;
+
+                    return `
+                        <div class="w-full space-y-2">
+                            <div class="space-y-0.5">
+                                <span class="text-[11px] font-black text-amber-400">🏁 סגירת משחק הקאש • סנכרון חי</span>
+                                <h2 class="text-lg font-black text-white">כל שחקן מזין — הקופה נבדקת אוטומטית</h2>
+                            </div>
+
+                            <div class="bg-slate-900/95 border ${isBalanced ? 'border-emerald-400' : 'border-rose-500/60'} rounded-2xl p-2.5 space-y-2 text-right shadow-2xl">
+                                <div class="flex items-center justify-between bg-slate-800/90 border border-emerald-500/50 px-2.5 py-1.5 rounded-xl text-xs">
+                                    <span><b>עמי</b> <span class="text-[10px] text-slate-400">(כניסות: 200 ₪)</span></span>
+                                    <span dir="ltr" class="w-24 bg-slate-950 border-2 border-emerald-400 text-emerald-300 font-black py-1 rounded-lg text-center">
+                                        ${amiVal ? amiVal + ' ₪' : 'הזן סכום...'}
+                                    </span>
+                                </div>
+                                <div class="flex items-center justify-between bg-slate-800/70 px-2.5 py-1.5 rounded-xl text-xs">
+                                    <span><b>אודי</b> <span class="text-[10px] text-slate-400">(כניסות: 600 ₪)</span></span>
+                                    <span class="w-24 bg-slate-950 border border-slate-700 text-slate-300 font-bold py-1 rounded-lg text-center">240 ₪</span>
+                                </div>
+
+                                <!-- הודעת התראה דינמית לאיזון קופה -->
+                                <div class="${isBalanced ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-rose-600/25 border-rose-500 text-rose-200'} border-2 rounded-xl px-2.5 py-1.5 text-[11px] font-black text-center transition-all">
+                                    ${isBalanced
+                                        ? '✓ הקופה מאוזנת (800 = 800 ₪) — כפתור השמירה נפתח!'
+                                        : `⚠️ שימו לב! הקופה אינה מאוזנת (${diff > 0 ? 'עודף +' + diff : 'חוסר ' + diff} ₪)`}
+                                </div>
+
+                                ${showKeyboard ? renderMobileKeypad(activeKey) : `
+                                    <div class="bg-emerald-600 text-white font-black py-2 rounded-xl text-xs text-center shadow-lg">
+                                        ✓ שמור לטבלת הליגה ולהיסטוריה
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // שקופית 4: שעון הטורניר רץ מספר שניות ועובר לשלב הבא עם צליל פעמון
+            {
+                duration: 9500,
+                steps: [
+                    { at: 0, fx: 'tap' },      // 00:04
+                    { at: 1300, fx: 'tap' },   // 00:03
+                    { at: 2600, fx: 'tap' },   // 00:02
+                    { at: 3900, fx: 'tap' },   // 00:01
+                    { at: 5200, fx: 'bell' }   // 00:00 -> שלב 4 + פעמון!
+                ],
+                render: (stepIdx) => {
+                    const isNextLevel = stepIdx >= 4;
+                    const timerText = stepIdx === 0 ? '00:04'
+                        : stepIdx === 1 ? '00:03'
+                        : stepIdx === 2 ? '00:02'
+                        : stepIdx === 3 ? '00:01'
+                        : '07:00';
+                    const levelNum = isNextLevel ? 4 : 3;
+                    const blindsText = isNextLevel ? '100 / 200' : '80 / 160';
+
+                    return `
+                        <div class="w-full space-y-3">
+                            <div class="space-y-0.5">
+                                <span class="text-xs font-black text-purple-400">🏆 ממשיכים לטורניר בלחיצה אחת</span>
+                                <h2 class="text-xl font-black text-white">שעון בליינדים אוטומטי + התראת שלב</h2>
+                            </div>
+
+                            <div class="bg-slate-900/95 border-2 ${isNextLevel ? 'border-emerald-400 animate-glow' : 'border-amber-500/50'} rounded-2xl p-4 space-y-2 text-center shadow-2xl transition-all">
+                                <div class="text-xs font-bold ${isNextLevel ? 'text-emerald-300' : 'text-amber-400'}">
+                                    ⏱️ שלב ${levelNum} • בליינדים: <span class="text-white font-black text-sm">${blindsText}</span>
+                                </div>
+                                <div class="text-5xl font-black ${isNextLevel ? 'text-emerald-300' : stepIdx >= 2 ? 'text-rose-400' : 'text-white'} font-mono tracking-wider transition-colors">
+                                    ${timerText}
+                                </div>
+                                <div class="${isNextLevel ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200' : 'bg-slate-800 text-slate-300'} text-[11px] font-bold py-1.5 px-3 rounded-xl">
+                                    ${isNextLevel ? '🔔 דינג-דונג! עלינו לשלב 4 (100 / 200)' : 'כל שחקני הערב הוכנסו אוטומטית (50 ₪)'}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 text-xs font-black">
+                                <div class="bg-amber-500/20 border border-amber-400/40 rounded-xl p-2 text-amber-300">🥇 מקום 1<br><span class="text-white">150 ₪</span></div>
+                                <div class="bg-slate-400/20 border border-slate-300/40 rounded-xl p-2 text-slate-200">🥈 מקום 2<br><span class="text-white">150 ₪</span></div>
+                                <div class="bg-orange-500/20 border border-orange-400/40 rounded-xl p-2 text-orange-300">🥉 מקום 3<br><span class="text-white">50 ₪</span></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // שקופית 5: קלוז-אפ על הנתונים האישיים של עמי ואחריו קלוז-אפ על נתוני המשחק וסיכום הוואטסאפ
+            {
+                duration: 10000,
+                steps: [
+                    { at: 0, fx: 'chip' },     // שלב 1: קלוז-אפ נתונים אישיים של עמי
+                    { at: 5000, fx: 'tap' }    // שלב 2: קלוז-אפ נתוני המשחק ווואטסאפ
+                ],
+                render: (stepIdx) => {
+                    if (stepIdx === 0) {
+                        return `
+                            <div class="w-full space-y-3 animate-zoom-focus">
+                                <div class="space-y-0.5">
+                                    <span class="text-xs font-black text-amber-400">🔍 קלוז-אפ 1: המאזן האישי שלך בליגה</span>
+                                    <h2 class="text-xl font-black text-white">קאש + טורנירים + מדליות במקום אחד</h2>
+                                </div>
+
+                                <div class="bg-slate-900 border-2 border-amber-400/70 rounded-2xl p-4 space-y-2.5 text-right shadow-2xl scale-105">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-black text-white text-lg">1. עמי 🥇</span>
+                                        <span class="font-black text-lg text-emerald-400">+440 ₪</span>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+                                        <span class="text-slate-300">🎲 קאש (5 משחקים):</span>
+                                        <span class="font-black text-emerald-300">+340 ₪</span>
+                                    </div>
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="text-slate-300">🏆 טורניר (<span class="text-amber-300 font-bold">🥇 1×מקום 1</span>):</span>
+                                        <span class="font-black text-emerald-400">+100 ₪</span>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="w-full space-y-3 animate-zoom-focus">
+                            <div class="space-y-0.5">
+                                <span class="text-xs font-black text-emerald-400">🔍 קלוז-אפ 2: היסטוריית משחק ווואטסאפ</span>
+                                <h2 class="text-xl font-black text-white">תיעוד מלא ושליחה בקליק לקבוצה</h2>
+                            </div>
+
+                            <div class="bg-slate-900 border-2 border-emerald-400/70 rounded-2xl p-3.5 space-y-2 text-right shadow-2xl scale-105">
+                                <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+                                    <span class="text-xs font-black text-white">📅 18/12/2026 • מארח: עמי</span>
+                                    <span class="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-lg">💬 נשלח לוואטסאפ</span>
+                                </div>
+                                <div class="text-xs text-slate-200 space-y-1 leading-relaxed">
+                                    <div>🏆 המרוויח הגדול: <b class="text-emerald-300">עמי (+340 ₪)</b></div>
+                                    <div>🟢 עמי: +340 ₪ | 🟢 אודי: +100 ₪</div>
+                                    <div>🥇 טורניר: <b>עמי</b> (+150 ₪)</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // שקופית 6: כפי שהייתה - קריאה לפעולה וכפתור לחיץ לאפליקציה
+            {
+                duration: 8500,
+                steps: [
+                    { at: 0, fx: 'chip' }
+                ],
+                render: () => `
+                    <div class="w-full space-y-4 animate-pop">
+                        <div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-900/80 border-2 border-emerald-400 flex items-center justify-center text-4xl shadow-2xl">
+                            📲
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-xs font-black text-emerald-400">זמין עכשיו לכל שחקני הקבוצה</span>
+                            <h2 class="text-2xl font-black text-white">מוכנים לערב הפוקר הבא?</h2>
+                            <p class="text-xs text-slate-300 max-w-xs mx-auto leading-relaxed">
+                                היכנסו לקישור, קבעו קוד אישי בכניסה הראשונה והתקינו את האפליקציה למסך הבית!
+                            </p>
+                        </div>
+
+                        <div class="pt-1 space-y-2.5">
+                            <a href="./index.html" target="_blank" onclick="event.stopPropagation()" class="block bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-black py-3.5 px-5 rounded-2xl text-sm shadow-xl animate-glow transition-all">
+                                🃏 לחץ כאן לכניסה לאפליקציה!
+                            </a>
+                            <div class="text-[11px] text-amber-300 font-bold">
+                                נתראה בשולחן ביום חמישי הקרוב ♠️♥️♦️♣️
+                            </div>
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        let currentScene = 0;
+        let currentStepIdx = 0;
+        let elapsed = 0;
+        let isPlaying = true;
+        let lastTick = performance.now();
+
+        function renderScene(index) {
+            currentScene = index;
+            currentStepIdx = 0;
+            elapsed = 0;
+            document.getElementById('scene-counter').textContent = `${index + 1} / ${SCENES.length}`;
+            const scene = SCENES[index];
+            document.getElementById('scene-content').innerHTML = scene.render(0);
+            if (scene.steps && scene.steps[0]) playFx(scene.steps[0].fx);
+
+            SCENES.forEach((_, i) => {
+                const bar = document.getElementById(`prog-${i}`);
+                if (!bar) return;
+                if (i < index) bar.style.width = '100%';
+                else if (i > index) bar.style.width = '0%';
+            });
+        }
+
+        function tick(now) {
+            const dt = now - lastTick;
+            lastTick = now;
+
+            if (isPlaying) {
+                elapsed += dt;
+                const scene = SCENES[currentScene];
+                const pct = Math.min(100, (elapsed / scene.duration) * 100);
+                const bar = document.getElementById(`prog-${currentScene}`);
+                if (bar) bar.style.width = `${pct}%`;
+
+                // בדיקת מעבר לשלב הביניים הבא בתוך הסצנה
+                if (scene.steps) {
+                    let nextStep = 0;
+                    for (let i = 0; i < scene.steps.length; i++) {
+                        if (elapsed >= scene.steps[i].at) nextStep = i;
+                    }
+                    if (nextStep !== currentStepIdx) {
+                        currentStepIdx = nextStep;
+                        document.getElementById('scene-content').innerHTML = scene.render(currentStepIdx);
+                        playFx(scene.steps[currentStepIdx].fx);
+                    }
+                }
+
+                if (elapsed >= scene.duration) {
+                    if (currentScene < SCENES.length - 1) {
+                        renderScene(currentScene + 1);
+                    } else {
+                        isPlaying = false;
+                        document.getElementById('btn-play-pause').textContent = '▶ נגן שוב';
+                    }
+                }
+            }
+            requestAnimationFrame(tick);
+        }
+
+        function togglePlay() {
+            ensureAudioCtx();
+            startBgMusic();
+            if (!isPlaying && currentScene === SCENES.length - 1 && elapsed >= SCENES[currentScene].duration) {
+                restartVideo();
+                return;
+            }
+            isPlaying = !isPlaying;
+            lastTick = performance.now();
+            document.getElementById('btn-play-pause').textContent = isPlaying ? '⏸ השהה' : '▶ המשך';
+        }
+
+        function restartVideo() {
+            ensureAudioCtx();
+            startBgMusic();
+            isPlaying = true;
+            lastTick = performance.now();
+            document.getElementById('btn-play-pause').textContent = '⏸ השהה';
+            renderScene(0);
+        }
+
+        function toggleSound() {
+            ensureAudioCtx();
+            startBgMusic();
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.textContent = soundEnabled ? '🔊 מוזיקה ואפקטים' : '🔇 מושתק';
+            btn.className = soundEnabled
+                ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition-all'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition-all';
+        }
+
+        function setRatio(ratio) {
+            const stage = document.getElementById('video-stage');
+            const b916 = document.getElementById('btn-ratio-916');
+            const b169 = document.getElementById('btn-ratio-169');
+            if (ratio === '9:16') {
+                stage.classList.remove('stage-landscape');
+                stage.classList.add('stage-portrait');
+                b916.className = 'bg-emerald-600/30 border border-emerald-500 text-emerald-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all';
+                b169.className = 'bg-slate-800 border border-slate-700 text-slate-400 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all';
+            } else {
+                stage.classList.remove('stage-portrait');
+                stage.classList.add('stage-landscape');
+                b169.className = 'bg-emerald-600/30 border border-emerald-500 text-emerald-200 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all';
+                b916.className = 'bg-slate-800 border border-slate-700 text-slate-400 font-bold px-2.5 py-1 rounded-lg text-[11px] transition-all';
+            }
+        }
+
+        // הפעלת סאונד/מוזיקה גם בלחיצה ראשונה על המסך (נדרש בדפדפני מובייל)
+        document.body.addEventListener('pointerdown', () => {
+            ensureAudioCtx();
+            startBgMusic();
+        }, { once: true });
+
+        // לחיצה על צד שמאל/ימין של הסרטון מדלגת בין סצנות
+        document.getElementById('video-stage').addEventListener('click', (e) => {
+            if (e.target.closest('a')) return;
+            ensureAudioCtx();
+            startBgMusic();
+            const rect = e.currentTarget.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            if (clickX < rect.width / 2) {
+                if (currentScene < SCENES.length - 1) renderScene(currentScene + 1);
+            } else {
+                if (currentScene > 0) renderScene(currentScene - 1);
+            }
+        });
+
+        window.onload = function() {
+            renderScene(0);
+            lastTick = performance.now();
+            requestAnimationFrame(tick);
+        };
+    </script>
+</body>
+</html>
