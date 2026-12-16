@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icon.svg">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icon.svg">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.6)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.7)</title>
     <script>
         // יצירת אייקון PNG אמיתי (512x512) והזרקתו ל-Manifest עבור אנדרואיד (Chrome)
         (function() {
@@ -63,7 +63,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Heebo', sans-serif; }
-        /* עיצוב ז'יטון פוקר עגול כמו בגרסה המקורית */
+        /* עיצוב ז'יטון פוקר עגול */
         .poker-chip {
             width: 62px;
             height: 62px;
@@ -90,7 +90,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
 
-    <!-- סרגל עליון בעיצוב הגרדיאנט המקורי -->
+    <!-- סרגל עליון -->
     <header class="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950 border-b border-emerald-500/20 sticky top-0 z-30 backdrop-blur-md">
         <div class="max-w-3xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
@@ -100,7 +100,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.6</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.7</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -122,7 +122,7 @@
             </div>
         </div>
 
-        <!-- 5 לשוניות ניווט עם אייקונים מעל הטקסט -->
+        <!-- 5 לשוניות ניווט -->
         <nav class="max-w-3xl mx-auto px-2 pb-2.5 grid grid-cols-5 gap-1.5">
             <button onclick="switchTab('live')" id="tab-live" class="tab-btn bg-emerald-600 text-white rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-all shadow-md">
                 <span class="text-base">🎲</span>
@@ -151,10 +151,24 @@
 
         <!-- לשונית 1: משחק נוכחי -->
         <section id="view-live" class="space-y-4">
-            <!-- תאריך המשחק הנוכחי -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-300">📅 תאריך המשחק:</span>
-                <input type="date" id="live-game-date" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500">
+            <!-- שורת פרטי המשחק: תאריך, מספר שחקנים ומארח (גלוי לכל השחקנים) -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-300">📅 תאריך:</span>
+                    <input type="date" id="live-game-date" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-1 text-xs font-bold text-emerald-300 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <span class="bg-sky-500/15 border border-sky-500/30 text-sky-300 px-2.5 py-1 rounded-xl">👥 שחקנים: <span id="live-players-count" class="font-black">0</span></span>
+                    <span class="bg-amber-500/15 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-xl">🏠 מארח: <span id="live-host-display" class="font-black">טרם נקבע</span></span>
+                </div>
+            </div>
+
+            <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
+            <div id="active-closing-banner" class="hidden bg-amber-500/15 border border-amber-500/50 rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="text-xs font-bold text-amber-200">🏁 סגירת משחק הקאש פתוחה כעת להזנת צ'יפים!</div>
+                <button type="button" onclick="openSharedCloseModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-3 py-1.5 rounded-xl text-xs shrink-0 transition-all">
+                    הזן צ'יפים / צפה
+                </button>
             </div>
 
             <!-- פאנל מנהל השולחן (מוסתר משחקנים רגילים) -->
@@ -167,16 +181,25 @@
                 <!-- הוספת שחקן חדש -->
                 <div class="flex gap-2">
                     <input type="text" id="new-player-name" placeholder="הוסף שם שחקן חדש..." class="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
-                    <input type="text" id="new-player-pin" maxlength="4" inputmode="numeric" placeholder="קוד (4)" class="w-20 bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <input type="text" id="new-player-pin" maxlength="6" inputmode="numeric" placeholder="קוד (אופצ׳)" class="w-24 bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-center text-xs text-white focus:outline-none focus:border-emerald-500">
                     <button id="btn-add-player" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2 rounded-xl text-sm shrink-0 transition-all">
                         + הוסף
                     </button>
                 </div>
 
-                <!-- רשימת שחקנים שמורים (הקש להוספה/הסרה מהערב) -->
+                <!-- רשימת שחקנים שמורים -->
                 <div class="space-y-1.5">
                     <div class="text-[11px] text-slate-400 font-semibold">שחקנים שמורים (הקש להוספה/הסרה מהערב):</div>
                     <div id="saved-players-list" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- ניהול סיסמאות שחקנים למנהל -->
+                <div class="pt-2 border-t border-slate-800 space-y-2">
+                    <button type="button" id="btn-toggle-pins-panel" class="w-full flex items-center justify-between text-[11px] font-bold text-amber-300 hover:text-amber-200 bg-slate-800/70 border border-slate-700/80 px-3 py-2 rounded-xl transition-all">
+                        <span>🔑 ניהול / איפוס סיסמאות שחקנים</span>
+                        <span id="pins-panel-arrow">▼</span>
+                    </button>
+                    <div id="admin-pins-list" class="hidden space-y-1.5 pt-1"></div>
                 </div>
 
                 <!-- בחירת מארח וסגירת ערב -->
@@ -192,7 +215,7 @@
                     </button>
                 </div>
 
-                <!-- בחירת צליל רכישה והשמעת דוגמה -->
+                <!-- בחירת צליל רכישה -->
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
                     <span class="text-[11px] text-slate-400 font-semibold">🔊 צליל רכישה (MP3):</span>
                     <div class="flex items-center gap-1.5">
@@ -234,7 +257,7 @@
                 </div>
             </div>
 
-            <!-- בחירת משתתפי הטורניר מהערב הנוכחי (50 ₪ כניסה) -->
+            <!-- בחירת משתתפי הטורניר מהערב הנוכחי -->
             <div class="bg-slate-900 border border-purple-500/30 rounded-2xl p-4 space-y-2.5">
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-black text-purple-300">🏆 משתתפי הטורניר (50 ₪ כניסה)</h3>
@@ -321,10 +344,13 @@
 
     </main>
 
-    <!-- מודאל סגירת ערב / הזנה ידנית -->
+    <!-- מודאל סגירת ערב שיתופית / הזנה ידנית -->
     <div id="close-evening-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-40 hidden flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-md w-full p-5 space-y-4 my-auto shadow-2xl">
-            <h3 id="modal-evening-title" class="text-base font-black text-white">🏁 סגירת ערב ושמירה לליגה</h3>
+            <div class="flex items-center justify-between">
+                <h3 id="modal-evening-title" class="text-base font-black text-white">🏁 סגירת ערב ושמירה לליגה</h3>
+                <span id="modal-live-sync-badge" class="hidden text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">● סנכרון חי</span>
+            </div>
             <div class="grid grid-cols-2 gap-2">
                 <div>
                     <label class="block text-[11px] text-slate-400 mb-1">תאריך</label>
@@ -337,8 +363,14 @@
             </div>
 
             <div class="space-y-2">
-                <div class="text-xs font-bold text-emerald-400">ספירת ז'יטונים בסיום (Cash-out ₪):</div>
-                <div id="close-players-inputs" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+                <div id="close-instructions" class="text-xs font-bold text-emerald-400">הזן את סכום הז'יטונים המגיע לך בסיום (Cash-out ₪):</div>
+                <div id="close-players-inputs" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+
+                <!-- הודעת התראה בולטת כאשר הקופה אינה מאוזנת -->
+                <div id="close-imbalance-alert" class="hidden bg-rose-600/20 border-2 border-rose-500 text-rose-200 rounded-xl p-3 text-xs font-black text-center animate-pulse">
+                    ⚠️ שימו לב! הקופה אינה מאוזנת — לא ניתן לשמור לטבלה הכללית עד לאיזון הקופה!
+                </div>
+
                 <div id="close-balance-bar" class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 text-xs flex items-center justify-between font-bold">
                     <span class="text-slate-300">כניסות: <span id="bal-in">0</span> ₪ | ספירה: <span id="bal-out">0</span> ₪</span>
                     <span id="bal-diff" class="text-emerald-400">מאוזן ✓</span>
@@ -347,7 +379,7 @@
 
             <div class="flex gap-2 pt-2">
                 <button id="btn-confirm-close" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm transition-all">שמור לליגה</button>
-                <button id="btn-cancel-close" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">ביטול</button>
+                <button id="btn-cancel-close" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2.5 rounded-xl text-sm transition-all">סגור חלון</button>
             </div>
         </div>
     </div>
@@ -357,7 +389,7 @@
         <div id="milestone-banner-inner" class="w-full max-w-md bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border-2 border-white text-white px-5 py-4 rounded-2xl shadow-2xl text-base sm:text-lg font-black text-center animate-bounce"></div>
     </div>
 
-    <!-- חלונית שאלה: האם ממשיכים לטורניר? (במקום confirm) -->
+    <!-- חלונית שאלה: האם ממשיכים לטורניר? -->
     <div id="continue-tourney-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-sm w-full p-5 text-center space-y-4 shadow-2xl">
             <div class="text-4xl">🏆</div>
@@ -374,31 +406,37 @@
         </div>
     </div>
 
-    <!-- הודעת טוסט מותאמת (במקום alert) -->
+    <!-- הודעת טוסט מותאמת -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
     <!-- מסך כניסה והזדהות -->
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
             <div class="text-center space-y-1">
-                <div class="text-center space-y-1">
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.6</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.7</span>
                 </div>
-                <p class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
+                <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs text-slate-400 font-semibold mb-1">מי אתה?</label>
-                    <select id="auth-player-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <select id="auth-player-select" onchange="updateAuthModalMode()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
                         <option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>
                     </select>
                 </div>
+                <div id="auth-first-time-badge" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 text-xs text-amber-200 text-center font-bold">
+                    ✨ כניסה ראשונה! בחר לעצמך קוד אישי (4–6 ספרות) שישמר לחשבונך
+                </div>
                 <div>
-                    <label class="block text-xs text-slate-400 font-semibold mb-1">קוד אישי</label>
+                    <label id="auth-pin-label" class="block text-xs text-slate-400 font-semibold mb-1">קוד אישי</label>
                     <input type="password" id="auth-pin-input" maxlength="6" inputmode="numeric" placeholder="••••" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
+                </div>
+                <div id="auth-pin-confirm-box" class="hidden">
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">אימות קוד אישי</label>
+                    <input type="password" id="auth-pin-confirm-input" maxlength="6" inputmode="numeric" placeholder="הזן שוב לאימות" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-lg tracking-widest font-black text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <button id="btn-auth-submit" onclick="handleAuthLogin()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg cursor-pointer">
                     כניסה לשולחן
@@ -432,13 +470,12 @@
             console.warn('Firebase fallback:', err);
         }
 
-        // מבנה הבליינדים המדויק (7 דקות לשלב)
         const BLIND_LEVELS = [
             "20 / 40", "50 / 100", "80 / 160",
             "100 / 200", "150 / 300", "200 / 400",
             "300 / 600", "400 / 800", "500 / 1000"
         ];
-        const LEVEL_SECONDS = 7 * 60; // 7 דקות
+        const LEVEL_SECONDS = 7 * 60;
 
         const RECOVERED_DEC_10_GAME = {
             date: "2026-12-10",
@@ -465,33 +502,44 @@
         let state = {
             savedPlayers: [
                 { name: "אייל", pin: "230276" },
-                { name: "עמי", pin: "2222" },
-                { name: "אודי", pin: "3333" },
-                { name: "דודי", pin: "4444" },
-                { name: "מעוז", pin: "5555" },
-                { name: "צארלי", pin: "6666" },
-                { name: "רותם", pin: "7777" }
+                { name: "עמי", pin: "" },
+                { name: "אודי", pin: "" },
+                { name: "דודי", pin: "" },
+                { name: "מעוז", pin: "" },
+                { name: "צארלי", pin: "" },
+                { name: "רותם", pin: "" }
             ],
             livePlayers: [],
             gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
             soundType: "cash-register-sound-fx",
             lastAlert: null,
+            closingSession: {
+                active: false,
+                cashouts: {}
+            },
             history: [RECOVERED_DEC_10_GAME],
             timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
         };
 
-        let currentUser = null; // { role: 'admin' | 'player', name: string }
+        let currentUser = null;
         let timerInterval = null;
         let lastSeenAlertId = null;
         let isInitialCloudLoad = true;
         let bannerTimeout = null;
+        let expandedRankBadges = {};
+        let isManualModalMode = false;
+        let userDismissedSharedModal = false;
+
+        function getLoggedInPlayerName() {
+            if (!currentUser) return null;
+            return (currentUser.name === 'אייל (מנהל)' || currentUser.name === 'מנהל') ? 'אייל' : currentUser.name;
+        }
 
         function playMp3File(filename, fallbackFn, isTest = false) {
             try {
                 const audio = new Audio(`./${filename}.mp3?v=${Date.now()}`);
                 audio.play().catch(() => {
-                    // ניסיון נוסף ללא סיומת .mp3 למקרה שהקובץ הועלה ל-GitHub ללא סיומת
                     const audioNoExt = new Audio(`./${filename}?v=${Date.now()}`);
                     audioNoExt.play().catch(() => {
                         if (isTest) {
@@ -505,7 +553,6 @@
             }
         }
 
-        // צלילים - MP3 מ-GitHub עם גיבוי Web Audio API
         function playCoinSound(isTest = false) {
             const synthFallback = () => {
                 try {
@@ -586,7 +633,6 @@
             if (!alertObj || !alertObj.id) return;
             if (!forceLocal && alertObj.id === lastSeenAlertId) return;
             lastSeenAlertId = alertObj.id;
-            // לא להקפיץ התראה ישנה בזמן טעינת הדף או כשאין שחקנים בשולחן
             if (!forceLocal && (isInitialCloudLoad || state.livePlayers.length === 0)) return;
             const banner = document.getElementById('milestone-banner');
             const inner = document.getElementById('milestone-banner-inner');
@@ -630,6 +676,7 @@
             onValue(stateRef, (snap) => {
                 const data = snap.val();
                 if (data) {
+                    const prevClosingActive = !!(state.closingSession && state.closingSession.active);
                     state = {
                         savedPlayers: data.savedPlayers || state.savedPlayers,
                         livePlayers: data.livePlayers || [],
@@ -637,12 +684,22 @@
                         hostName: data.hostName || "",
                         soundType: (data.soundType === 'cash-register-sound-fix' || !data.soundType) ? "cash-register-sound-fx" : data.soundType,
                         lastAlert: data.lastAlert || null,
+                        closingSession: {
+                            active: !!(data.closingSession && data.closingSession.active),
+                            cashouts: (data.closingSession && data.closingSession.cashouts) ? data.closingSession.cashouts : {}
+                        },
                         history: data.history || [],
                         timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
                     };
+
+                    if (!state.closingSession.active) {
+                        userDismissedSharedModal = false;
+                    } else if (!prevClosingActive && state.closingSession.active) {
+                        userDismissedSharedModal = false;
+                    }
+
                     populateAuthSelect();
                     if (isInitialCloudLoad) {
-                        // התעלמות מהתראה ישנה שנשמרה בענן ממשחק קודם בעת טעינת האפליקציה
                         if (state.lastAlert && state.lastAlert.id) {
                             lastSeenAlertId = state.lastAlert.id;
                         }
@@ -663,7 +720,9 @@
                 const cashout = Number(inp.value || 0);
                 const manualInEl = document.querySelector(`[data-manual-in="${name}"]`);
                 const liveP = state.livePlayers.find(x => x.name === name);
-                const totalIn = liveP ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0) : Number(manualInEl?.value || 0);
+                const totalIn = (!isManualModalMode && liveP)
+                    ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0)
+                    : Number(manualInEl?.value || 0);
                 sumIn += totalIn;
                 sumOut += cashout;
             });
@@ -671,57 +730,147 @@
             document.getElementById('bal-out').textContent = sumOut;
             const diff = sumOut - sumIn;
             const diffEl = document.getElementById('bal-diff');
+            const imbalanceAlert = document.getElementById('close-imbalance-alert');
             const confirmBtn = document.getElementById('btn-confirm-close');
+
             if (diff === 0) {
                 diffEl.textContent = 'מאוזן ✓';
                 diffEl.className = 'text-emerald-400';
-                if (confirmBtn) confirmBtn.classList.remove('opacity-50');
-            } else if (diff > 0) {
-                diffEl.textContent = `עודף: +${diff} ₪`;
-                diffEl.className = 'text-amber-400';
-                if (confirmBtn) confirmBtn.classList.add('opacity-50');
+                if (imbalanceAlert) imbalanceAlert.classList.add('hidden');
+                if (confirmBtn) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+                }
             } else {
-                diffEl.textContent = `חוסר: ${diff} ₪`;
-                diffEl.className = 'text-rose-400';
-                if (confirmBtn) confirmBtn.classList.add('opacity-50');
+                const statusText = diff > 0 ? `עודף: +${diff} ₪` : `חוסר: ${diff} ₪`;
+                diffEl.textContent = statusText;
+                diffEl.className = diff > 0 ? 'text-amber-400' : 'text-rose-400';
+                if (imbalanceAlert) {
+                    imbalanceAlert.textContent = `⚠️ שימו לב! הקופה אינה מאוזנת (${statusText}) — יש לאזן את הסכומים לפני השמירה לטבלה הכללית!`;
+                    imbalanceAlert.classList.remove('hidden');
+                }
+                if (confirmBtn) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.classList.add('opacity-40', 'cursor-not-allowed');
+                }
             }
         }
+
+        window.onSharedCashoutInput = function(playerName, val) {
+            if (isManualModalMode) {
+                updateCloseBalance();
+                return;
+            }
+            const isAdmin = currentUser?.role === 'admin';
+            const selfName = getLoggedInPlayerName();
+            if (!isAdmin && selfName !== playerName) return;
+
+            if (!state.closingSession) state.closingSession = { active: true, cashouts: {} };
+            if (!state.closingSession.cashouts) state.closingSession.cashouts = {};
+            state.closingSession.cashouts[playerName] = val === '' ? '' : Number(val);
+
+            try {
+                localStorage.setItem('pokerLeagueState_v2', JSON.stringify(state));
+            } catch (e) {}
+            if (stateRef) {
+                set(stateRef, state).catch(() => {});
+            }
+            updateCloseBalance();
+        };
 
         function getTourneyPool() {
             const count = state.livePlayers.filter(p => p.inTournament).length;
             return count > 0 ? count * 50 : 250;
         }
 
-        function openCloseModal(isManual = false) {
-            document.getElementById('modal-evening-title').textContent = isManual ? '➕ הזן ערב/טורניר ידנית' : '🏁 סגירת ערב ושמירה לליגה';
-            document.getElementById('close-date').value = state.gameDate || new Date().toISOString().split('T')[0];
-            document.getElementById('close-host').value = state.hostName || '';
+        function renderCloseModalRows(isManual) {
             const container = document.getElementById('close-players-inputs');
-            container.innerHTML = '';
+            if (!container) return;
+            const isAdmin = currentUser?.role === 'admin';
+            const selfName = getLoggedInPlayerName();
 
-            const list = isManual ? state.savedPlayers.map(s => ({ name: s.name, buyIns: [] })) : state.livePlayers;
-            list.forEach(p => {
+            const list = isManual
+                ? state.savedPlayers.map(s => ({ name: typeof s === 'string' ? s : s.name, buyIns: [] }))
+                : state.livePlayers;
+
+            const savedCashouts = (!isManual && state.closingSession && state.closingSession.cashouts)
+                ? state.closingSession.cashouts
+                : {};
+
+            container.innerHTML = list.map(p => {
                 const totalIn = (p.buyIns || []).reduce((s, b) => s + b.amount, 0);
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between gap-2 bg-slate-800/80 p-2 rounded-xl';
-                row.innerHTML = `
-                    <span class="text-xs font-bold text-white">${p.name}</span>
-                    <div class="flex items-center gap-1.5">
-                        <input type="number" data-manual-in="${p.name}" value="${totalIn}" placeholder="כניסות" oninput="updateCloseBalance()" class="${isManual ? '' : 'hidden'} w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white text-center">
-                        <input type="number" data-cashout="${p.name}" placeholder="סיום (₪)" oninput="updateCloseBalance()" class="w-20 bg-slate-900 border border-emerald-500/40 rounded-lg px-2 py-1 text-xs text-emerald-300 text-center">
+                const isSelf = selfName === p.name;
+                const canEditRow = isManual ? isAdmin : (isAdmin || isSelf);
+                const existingVal = savedCashouts[p.name] !== undefined && savedCashouts[p.name] !== ''
+                    ? savedCashouts[p.name]
+                    : '';
+
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-800/80 ${isSelf && !isManual ? 'border border-emerald-500/50' : ''} p-2.5 rounded-xl">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-white">${p.name} ${isSelf ? '<span class="text-[10px] text-emerald-400">(אתה)</span>' : ''}</span>
+                            ${!isManual ? `<span class="text-[10px] text-slate-400">כניסות: ${totalIn} ₪</span>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" data-manual-in="${p.name}" value="${totalIn}" placeholder="כניסות" oninput="updateCloseBalance()" class="${isManual ? '' : 'hidden'} w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white text-center">
+                            <input type="number" data-cashout="${p.name}" value="${existingVal}" ${canEditRow ? '' : 'disabled'} placeholder="${canEditRow ? 'הזן סכום (₪)' : 'ממתין לשחקן...'}" oninput="onSharedCashoutInput('${p.name}', this.value)" class="w-28 bg-slate-900 border ${canEditRow ? 'border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-400 opacity-75'} rounded-lg px-2 py-1.5 text-xs font-bold text-center">
+                        </div>
                     </div>
                 `;
-                container.appendChild(row);
-            });
+            }).join('');
+
             updateCloseBalance();
+        }
+
+        function openCloseModal(isManual = false) {
+            isManualModalMode = isManual;
+            const isAdmin = currentUser?.role === 'admin';
+            document.getElementById('modal-evening-title').textContent = isManual ? '➕ הזן ערב/טורניר ידנית' : '🏁 סגירת ערב ושמירה לליגה';
+            document.getElementById('modal-live-sync-badge').classList.toggle('hidden', isManual);
+            document.getElementById('close-instructions').textContent = isManual
+                ? 'הזן כניסות וספירת ז\'יטונים בסיום (Cash-out ₪):'
+                : (isAdmin
+                    ? 'כל שחקן מזין את הסכום המגיע לו מהצ\'יפים (ניתן גם להזין/לתקן עבור כולם):'
+                    : 'הזן את הסכום המגיע לך מהצ\'יפים בסיום (מתעדכן אצל כולם בזמן אמת):');
+
+            const dateEl = document.getElementById('close-date');
+            const hostEl = document.getElementById('close-host');
+            dateEl.value = state.gameDate || new Date().toISOString().split('T')[0];
+            hostEl.value = state.hostName || '';
+            dateEl.disabled = !isAdmin;
+            hostEl.disabled = !isAdmin;
+
+            renderCloseModalRows(isManual);
             document.getElementById('close-evening-modal').classList.remove('hidden');
         }
+
+        window.openSharedCloseModal = function() {
+            userDismissedSharedModal = false;
+            openCloseModal(false);
+        };
+
         window.updateCloseBalance = updateCloseBalance;
 
-        document.getElementById('btn-close-evening').addEventListener('click', () => openCloseModal(false));
+        document.getElementById('btn-close-evening').addEventListener('click', () => {
+            if (currentUser?.role !== 'admin') return;
+            if (!state.livePlayers || state.livePlayers.length === 0) {
+                return showToast('אין שחקנים בשולחן לסגירה', true);
+            }
+            if (!state.closingSession) state.closingSession = { active: true, cashouts: {} };
+            state.closingSession.active = true;
+            userDismissedSharedModal = false;
+            saveState();
+            openCloseModal(false);
+            showToast('סגירת הערב נפתחה כעת אצל כל השחקנים להזנת צ\'יפים!');
+        });
+
         document.getElementById('btn-manual-history').addEventListener('click', () => openCloseModal(true));
+
         document.getElementById('btn-cancel-close').addEventListener('click', () => {
             document.getElementById('close-evening-modal').classList.add('hidden');
+            if (!isManualModalMode && state.closingSession && state.closingSession.active) {
+                userDismissedSharedModal = true;
+            }
         });
 
         document.getElementById('btn-confirm-close').addEventListener('click', () => {
@@ -736,7 +885,9 @@
                 const cashout = Number(inp.value || 0);
                 const manualInEl = document.querySelector(`[data-manual-in="${name}"]`);
                 const liveP = state.livePlayers.find(x => x.name === name);
-                const totalIn = liveP ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0) : Number(manualInEl?.value || 0);
+                const totalIn = (!isManualModalMode && liveP)
+                    ? (liveP.buyIns || []).reduce((s, b) => s + b.amount, 0)
+                    : Number(manualInEl?.value || 0);
                 sumIn += totalIn;
                 sumOut += cashout;
                 if (totalIn > 0 || cashout > 0) {
@@ -744,9 +895,14 @@
                 }
             });
 
+            if (players.length === 0) {
+                showToast('לא הוזנו נתוני שחקנים לשמירה', true);
+                return;
+            }
+
             if (sumIn !== sumOut) {
                 const diff = sumOut - sumIn;
-                showToast(`הקופה לא מאוזנת (${diff > 0 ? 'עודף +' + diff : 'חוסר ' + diff} ₪)! יש לאזן לפני השמירה.`, true);
+                showToast(`הקופה לא מאוזנת (${diff > 0 ? 'עודף +' + diff : 'חוסר ' + diff} ₪)! יש לאזן לפני השמירה לטבלה הכללית.`, true);
                 return;
             }
 
@@ -757,12 +913,21 @@
                 tournament: null
             });
 
-            const isClosingLive = document.getElementById('modal-evening-title').textContent.includes('סגירת ערב');
+            const wasLiveClose = !isManualModalMode;
+            if (wasLiveClose) {
+                state.closingSession = { active: false, cashouts: {} };
+                userDismissedSharedModal = false;
+            }
+
             document.getElementById('close-evening-modal').classList.add('hidden');
             saveState();
 
-            if (isClosingLive) {
-                document.getElementById('continue-tourney-modal').classList.remove('hidden');
+            if (wasLiveClose) {
+                if (currentUser?.role === 'admin') {
+                    document.getElementById('continue-tourney-modal').classList.remove('hidden');
+                } else {
+                    showToast('הקופה אוזנה ונשמרה בהצלחה בטבלה הכללית ובהיסטוריה!');
+                }
             } else {
                 showToast('הערב נשמר בהיסטוריה ובטבלת הליגה!');
             }
@@ -780,6 +945,7 @@
             state.livePlayers = [];
             state.hostName = '';
             state.lastAlert = null;
+            state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
             saveState();
             showToast('הערב נשמר והשולחן אופס!');
@@ -837,7 +1003,6 @@
             saveState();
         });
 
-        // סנכרון פרסים בפאנל סגירת הטורניר
         function syncTournamentPagePrizes(changed) {
             const pool = getTourneyPool();
             const p3El = document.getElementById('tp-prize-3');
@@ -912,10 +1077,10 @@
             });
             document.getElementById('tp-split-12').checked = false;
 
-            // איפוס השולחן החי לאחר סגירת הטורניר
             state.livePlayers = [];
             state.hostName = '';
             state.lastAlert = null;
+            state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
 
             playLoudBell();
@@ -924,7 +1089,6 @@
             switchTab('history');
         });
 
-        // שליחה לוואטסאפ
         document.getElementById('btn-whatsapp-live').addEventListener('click', () => {
             let text = `🃏 *סיכום שולחן פוקר חי*\n`;
             state.livePlayers.forEach(p => {
@@ -934,7 +1098,96 @@
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         });
 
-        // רינדור ראשי
+        function calcStats(games) {
+            const map = {};
+            const ensure = (name) => {
+                if (!map[name]) {
+                    map[name] = {
+                        name,
+                        cashNet: 0,
+                        cashGames: 0,
+                        tourneyNet: 0,
+                        tourneyGames: 0,
+                        p1: 0,
+                        p2: 0,
+                        p3: 0,
+                        totalNet: 0
+                    };
+                }
+            };
+            games.forEach(g => {
+                (g.players || []).forEach(p => {
+                    ensure(p.name);
+                    map[p.name].cashNet += (p.net || 0);
+                    map[p.name].cashGames += 1;
+                });
+                if (g.tournament) {
+                    const participants = new Set(g.tournament.participants || (g.players || []).map(x => x.name));
+                    (g.tournament.winners || []).forEach(w => participants.add(w.name));
+
+                    participants.forEach(name => {
+                        ensure(name);
+                        map[name].tourneyGames += 1;
+                        map[name].tourneyNet -= 50;
+                    });
+                    (g.tournament.winners || []).forEach(w => {
+                        ensure(w.name);
+                        map[w.name].tourneyNet += (w.prize || 0);
+                        if (w.place === 1) map[w.name].p1 += 1;
+                        if (w.place === 2) map[w.name].p2 += 1;
+                        if (w.place === 3) map[w.name].p3 += 1;
+                    });
+                }
+            });
+            return Object.values(map).map(r => ({
+                ...r,
+                totalNet: r.cashNet + r.tourneyNet
+            })).sort((a, b) => b.totalNet - a.totalNet);
+        }
+
+        function getOrdinalPlaceHeb(rank) {
+            const ordinals = {
+                1: 'הראשון',
+                2: 'השני',
+                3: 'השלישי',
+                4: 'הרביעי',
+                5: 'החמישי',
+                6: 'השישי',
+                7: 'השביעי',
+                8: 'השמיני',
+                9: 'התשיעי',
+                10: 'העשירי'
+            };
+            return ordinals[rank] || `ה-${rank}`;
+        }
+
+        function getLast5RankBadgeInfo(playerName, last5Rows) {
+            const idx = last5Rows.findIndex(r => r.name === playerName);
+            if (idx === -1) return null;
+            const rank = idx + 1;
+            const icon = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏅';
+            const styleCls = rank === 1
+                ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                : rank === 2
+                ? 'bg-slate-300/20 border-slate-300/50 text-slate-200'
+                : rank === 3
+                ? 'bg-orange-500/20 border-orange-400/50 text-orange-300'
+                : 'bg-indigo-500/20 border-indigo-400/40 text-indigo-200';
+            const ord = getOrdinalPlaceHeb(rank);
+            return {
+                rank,
+                icon,
+                styleCls,
+                shortLabel: `${icon} #${rank}`,
+                sentence: `אתה במקום ${ord} בחמשת המשחקים האחרונים`
+            };
+        }
+
+        window.toggleRankBadgeCaption = function(playerName) {
+            expandedRankBadges[playerName] = !expandedRankBadges[playerName];
+            renderAll();
+        };
+
         function renderAll() {
             const isAdmin = currentUser?.role === 'admin';
             const dateInput = document.getElementById('live-game-date');
@@ -942,6 +1195,39 @@
                 dateInput.value = state.gameDate || new Date().toISOString().split('T')[0];
                 dateInput.disabled = !isAdmin;
             }
+
+            // עדכון מספר השחקנים במשחק הנוכחי ושם המארח באזור תאריך המשחק לכל השחקנים
+            const playersCountEl = document.getElementById('live-players-count');
+            if (playersCountEl) playersCountEl.textContent = (state.livePlayers || []).length;
+            const hostDisplayEl = document.getElementById('live-host-display');
+            if (hostDisplayEl) hostDisplayEl.textContent = state.hostName ? state.hostName : 'טרם נקבע';
+
+            // טיפול אוטומטי בחלונית סגירת משחק הקאש השיתופית לכל השחקנים
+            const isClosingActive = !!(state.closingSession && state.closingSession.active && (state.livePlayers || []).length > 0);
+            const activeClosingBanner = document.getElementById('active-closing-banner');
+            if (activeClosingBanner) {
+                activeClosingBanner.classList.toggle('hidden', !isClosingActive);
+            }
+
+            const closeModalEl = document.getElementById('close-evening-modal');
+            if (isClosingActive && currentUser) {
+                if (!userDismissedSharedModal && closeModalEl && closeModalEl.classList.contains('hidden')) {
+                    openCloseModal(false);
+                } else if (!isManualModalMode && closeModalEl && !closeModalEl.classList.contains('hidden')) {
+                    const activeEl = document.activeElement;
+                    const activePlayerAttr = activeEl ? activeEl.getAttribute('data-cashout') : null;
+                    renderCloseModalRows(false);
+                    if (activePlayerAttr) {
+                        const restoredInp = document.querySelector(`[data-cashout="${activePlayerAttr}"]`);
+                        if (restoredInp && !restoredInp.disabled) {
+                            restoredInp.focus();
+                        }
+                    }
+                }
+            } else if (!isClosingActive && !isManualModalMode && closeModalEl && !closeModalEl.classList.contains('hidden')) {
+                closeModalEl.classList.add('hidden');
+            }
+
             document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-manual-history').classList.toggle('hidden', !isAdmin);
             document.getElementById('t-close-panel').classList.toggle('hidden', !isAdmin);
@@ -953,13 +1239,11 @@
                 soundSel.value = validVal;
             }
 
-            // קופות עליונות
             const totalChips = state.livePlayers.reduce((sum, p) => sum + (p.buyIns || []).reduce((s, b) => s + b.amount, 0), 0);
             const totalHost = state.livePlayers.filter(p => p.paidHost !== false && p.name !== state.hostName).length * 50;
             document.getElementById('top-chip-pot').textContent = totalChips;
             document.getElementById('top-host-pot').textContent = totalHost;
 
-            // משתתפי הטורניר בלשונית טורניר
             const tPlayersEl = document.getElementById('t-players-select');
             const tourneyParticipants = state.livePlayers.filter(p => p.inTournament);
             const tCount = tourneyParticipants.length;
@@ -972,7 +1256,6 @@
                     </button>
                 `).join('');
 
-            // עדכון רשימות הבחירה של הזוכים מתוך משתתפי הטורניר בלבד
             [1, 2, 3].forEach(place => {
                 const sel = document.getElementById(`tp-win-${place}`);
                 if (!sel) return;
@@ -982,7 +1265,6 @@
                     tourneyParticipants.map(p => `<option value="${p.name}" ${prevVal === p.name ? 'selected' : ''}>${p.name}</option>`).join('');
             });
 
-            // רשימת שחקנים שמורים
             const savedEl = document.getElementById('saved-players-list');
             savedEl.innerHTML = (state.savedPlayers || []).map(sp => {
                 const active = state.livePlayers.some(lp => lp.name === sp.name);
@@ -993,7 +1275,29 @@
                 `;
             }).join('');
 
-            // עדכון רשימת בחירת מארח
+            const adminPinsEl = document.getElementById('admin-pins-list');
+            if (adminPinsEl && isAdmin) {
+                adminPinsEl.innerHTML = (state.savedPlayers || []).map(sp => {
+                    const pName = typeof sp === 'string' ? sp : sp.name;
+                    const pPin = (typeof sp === 'object' && sp.pin) ? String(sp.pin) : '';
+                    return `
+                        <div class="flex items-center justify-between gap-2 bg-slate-800/80 border border-slate-700/70 px-2.5 py-1.5 rounded-xl text-xs">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="font-bold text-white truncate">${pName}</span>
+                                <span class="text-[10px] px-1.5 py-0.5 rounded ${pPin ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
+                                    ${pPin ? `קוד: ${pPin}` : 'טרם נקבע'}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <input type="text" id="admin-pin-input-${pName}" maxlength="6" inputmode="numeric" placeholder="חדש" class="w-16 bg-slate-900 border border-slate-600 rounded-lg px-1.5 py-1 text-center text-xs text-white focus:outline-none focus:border-amber-400">
+                                <button type="button" onclick="adminSetPlayerPin('${pName}')" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-2 py-1 rounded-lg text-[11px] transition-all">שמור</button>
+                                ${pName !== 'אייל' && pPin ? `<button type="button" onclick="adminResetPlayerPin('${pName}')" title="אפס כדי שהשחקן יבחר בעצמו" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-2 py-1 rounded-lg text-[11px] transition-all">אפס</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
             const hostSel = document.getElementById('host-select');
             if (hostSel) {
                 hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' +
@@ -1008,16 +1312,19 @@
                     hostBadge.classList.add('hidden');
                 }
             }
-            // שולחן חי (הקפצת השחקן המחובר או אייל לראש הרשימה לנוחות מקסימלית)
+
+            const last5Rows = calcStats((state.history || []).slice(0, 5));
+            const leagueRows = calcStats(state.history || []);
+
             const liveEl = document.getElementById('live-players-list');
             if (state.livePlayers.length === 0) {
                 liveEl.innerHTML = '<div class="text-center text-slate-500 text-xs py-8">אין שחקנים בשולחן עדיין. המנהל יכול להוסיף שחקנים למעלה.</div>';
             } else {
+                const loggedInPlayerName = getLoggedInPlayerName();
                 const orderedLivePlayers = [...state.livePlayers].sort((a, b) => {
-                    const targetName = currentUser?.name === 'מנהל' ? 'אייל' : currentUser?.name;
-                    if (targetName) {
-                        if (a.name === targetName) return -1;
-                        if (b.name === targetName) return 1;
+                    if (loggedInPlayerName) {
+                        if (a.name === loggedInPlayerName) return -1;
+                        if (b.name === loggedInPlayerName) return 1;
                     }
                     return 0;
                 });
@@ -1028,7 +1335,11 @@
                     const grandTotal = cashTotal + tourneyCost;
                     const isHost = p.name === state.hostName;
                     const isPaidHost = p.paidHost !== false && !isHost;
-                    const canEdit = isAdmin || currentUser?.name === p.name;
+                    const isSelf = loggedInPlayerName === p.name;
+                    const canEdit = isAdmin || isSelf;
+                    const canUndo = (isAdmin || isSelf) && buyIns.length > 0;
+                    const rankBadge = getLast5RankBadgeInfo(p.name, last5Rows);
+                    const isCaptionOpen = isSelf || !!expandedRankBadges[p.name];
 
                     const chipsHtml = buyIns.length === 0
                         ? '<span class="text-xs text-slate-500">אין כניסות עדיין</span>'
@@ -1041,13 +1352,26 @@
                         }).join('');
 
                     return `
-                        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
-                            <div class="flex items-center justify-between gap-2">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="text-base font-black text-white">${p.name}</span>
-                                    <span class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold px-2 py-0.5 rounded-lg">משחק: ${cashTotal} ₪</span>
-                                    ${p.inTournament ? `<span class="bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg">טורניר: +50 ₪</span>` : ''}
-                                    <span class="bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-black px-2 py-0.5 rounded-lg">סה"כ: ${grandTotal} ₪</span>
+                        <div class="bg-slate-900 border ${isSelf ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-4 space-y-3 shadow-lg">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="text-base font-black text-white">${p.name}</span>
+                                        ${rankBadge ? `
+                                            <button type="button" onclick="toggleRankBadgeCaption('${p.name}')" title="${rankBadge.sentence}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-black transition-all active:scale-95 ${rankBadge.styleCls}">
+                                                <span>${rankBadge.shortLabel}</span>
+                                            </button>
+                                        ` : ''}
+                                        <span class="bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold px-2 py-0.5 rounded-lg">משחק: ${cashTotal} ₪</span>
+                                        ${p.inTournament ? `<span class="bg-purple-500/20 border border-purple-500/40 text-purple-300 text-xs font-bold px-2 py-0.5 rounded-lg">טורניר: +50 ₪</span>` : ''}
+                                        <span class="bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-black px-2 py-0.5 rounded-lg">סה"כ: ${grandTotal} ₪</span>
+                                    </div>
+                                    ${rankBadge && isCaptionOpen ? `
+                                        <div class="text-[11px] font-bold text-amber-300/95 flex items-center gap-1 pr-0.5">
+                                            <span>${rankBadge.icon}</span>
+                                            <span>${isSelf ? rankBadge.sentence : `${p.name} במקום ${getOrdinalPlaceHeb(rankBadge.rank)} בחמשת המשחקים האחרונים`}</span>
+                                        </div>
+                                    ` : ''}
                                 </div>
                                 ${isAdmin ? `
                                     <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 ${isHost ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : isPaidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
@@ -1070,8 +1394,8 @@
                                     <span class="text-[11px] text-slate-400 font-bold ml-1">כניסות (${buyIns.length}):</span>
                                     ${chipsHtml}
                                 </div>
-                                ${isAdmin && buyIns.length > 0 ? `
-                                    <button onclick="undoLastBuyIn('${p.name}')" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50 px-2 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-all">
+                                ${canUndo ? `
+                                    <button onclick="undoLastBuyIn('${p.name}')" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-all">
                                         ↩️ בטל אחרונה
                                     </button>
                                 ` : ''}
@@ -1080,54 +1404,6 @@
                     `;
                 }).join('');
             }
-
-            // טבלת 5 משחקים אחרונים וטבלת ליגה (דירוג משולב + פירוט משחקי קאש, טורנירים ומקומות זכייה)
-            const calcStats = (games) => {
-                const map = {};
-                const ensure = (name) => {
-                    if (!map[name]) {
-                        map[name] = {
-                            name,
-                            cashNet: 0,
-                            cashGames: 0,
-                            tourneyNet: 0,
-                            tourneyGames: 0,
-                            p1: 0,
-                            p2: 0,
-                            p3: 0,
-                            totalNet: 0
-                        };
-                    }
-                };
-                games.forEach(g => {
-                    (g.players || []).forEach(p => {
-                        ensure(p.name);
-                        map[p.name].cashNet += (p.net || 0);
-                        map[p.name].cashGames += 1;
-                    });
-                    if (g.tournament) {
-                        const participants = new Set(g.tournament.participants || (g.players || []).map(x => x.name));
-                        (g.tournament.winners || []).forEach(w => participants.add(w.name));
-
-                        participants.forEach(name => {
-                            ensure(name);
-                            map[name].tourneyGames += 1;
-                            map[name].tourneyNet -= 50;
-                        });
-                        (g.tournament.winners || []).forEach(w => {
-                            ensure(w.name);
-                            map[w.name].tourneyNet += (w.prize || 0);
-                            if (w.place === 1) map[w.name].p1 += 1;
-                            if (w.place === 2) map[w.name].p2 += 1;
-                            if (w.place === 3) map[w.name].p3 += 1;
-                        });
-                    }
-                });
-                return Object.values(map).map(r => ({
-                    ...r,
-                    totalNet: r.cashNet + r.tourneyNet
-                })).sort((a, b) => b.totalNet - a.totalNet);
-            };
 
             const renderTable = (elId, rows) => {
                 const el = document.getElementById(elId);
@@ -1159,10 +1435,9 @@
                     }).join('');
             };
 
-            renderTable('last5-table', calcStats((state.history || []).slice(0, 5)));
-            renderTable('league-table', calcStats(state.history || []));
+            renderTable('last5-table', last5Rows);
+            renderTable('league-table', leagueRows);
 
-            // היסטוריה
             const histEl = document.getElementById('history-list');
             histEl.innerHTML = (state.history || []).length === 0
                 ? '<div class="text-xs text-slate-500 text-center py-6">אין היסטוריית משחקים עדיין</div>'
@@ -1283,7 +1558,9 @@
         };
 
         window.undoLastBuyIn = function(playerName) {
-            if (currentUser?.role !== 'admin') return;
+            const isAdmin = currentUser?.role === 'admin';
+            const loggedInPlayerName = getLoggedInPlayerName();
+            if (!isAdmin && loggedInPlayerName !== playerName) return;
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p || !p.buyIns || p.buyIns.length === 0) return;
             const removed = p.buyIns.pop();
@@ -1327,7 +1604,6 @@
         });
 
         document.getElementById('btn-restore-old').addEventListener('click', () => {
-            // הסרת רשומה ריקה מאותו תאריך אם קיימת
             state.history = (state.history || []).filter(g => !(g.date === '2026-12-10' && (!g.players || g.players.length === 0)));
             const exists = state.history.some(g => g.date === '2026-12-10' && g.players?.length > 0);
             if (!exists) {
@@ -1399,14 +1675,55 @@
             playCoinSound(true);
         });
 
+        document.getElementById('btn-toggle-pins-panel').addEventListener('click', () => {
+            const listEl = document.getElementById('admin-pins-list');
+            const arrowEl = document.getElementById('pins-panel-arrow');
+            const isHidden = listEl.classList.toggle('hidden');
+            if (arrowEl) arrowEl.textContent = isHidden ? '▼' : '▲';
+        });
+
+        window.adminSetPlayerPin = function(playerName) {
+            if (currentUser?.role !== 'admin') return;
+            const inp = document.getElementById(`admin-pin-input-${playerName}`);
+            const newPin = inp ? inp.value.trim() : '';
+            if (!newPin || newPin.length < 4) {
+                return showToast('הזן קוד חדש באורך 4–6 ספרות', true);
+            }
+            const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === playerName);
+            if (idx === -1) return;
+            if (typeof state.savedPlayers[idx] === 'string') {
+                state.savedPlayers[idx] = { name: playerName, pin: newPin };
+            } else {
+                state.savedPlayers[idx].pin = newPin;
+            }
+            if (inp) inp.value = '';
+            populateAuthSelect();
+            saveState();
+            showToast(`הסיסמה של ${playerName} עודכנה ל-${newPin}`);
+        };
+
+        window.adminResetPlayerPin = function(playerName) {
+            if (currentUser?.role !== 'admin') return;
+            const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === playerName);
+            if (idx === -1) return;
+            if (typeof state.savedPlayers[idx] === 'string') {
+                state.savedPlayers[idx] = { name: playerName, pin: '' };
+            } else {
+                state.savedPlayers[idx].pin = '';
+            }
+            populateAuthSelect();
+            saveState();
+            showToast(`הסיסמה של ${playerName} אופסה — יבחר סיסמה חדשה בכניסה הבאה`);
+        };
+
         document.getElementById('btn-add-player').addEventListener('click', () => {
             if (currentUser?.role !== 'admin') return;
             const nameInp = document.getElementById('new-player-name');
             const pinInp = document.getElementById('new-player-pin');
             const name = nameInp.value.trim();
-            const pin = pinInp.value.trim() || '1234';
+            const pin = pinInp.value.trim();
             if (!name) return showToast('הכנס שם שחקן', true);
-            if (!state.savedPlayers.some(s => s.name === name)) {
+            if (!state.savedPlayers.some(s => (typeof s === 'string' ? s : s.name) === name)) {
                 state.savedPlayers.push({ name, pin });
             }
             if (!state.livePlayers.some(l => l.name === name)) {
@@ -1424,10 +1741,36 @@
             state.livePlayers = [];
             state.hostName = '';
             state.lastAlert = null;
+            state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
             saveState();
             showToast('השולחן אופס');
         });
+
+        function isFirstTimePlayer(who) {
+            if (!who || who === '__ADMIN__' || who === 'אייל') return false;
+            const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
+            if (!sp) return false;
+            const existingPin = (typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+            return !existingPin;
+        }
+
+        function updateAuthModalMode() {
+            const who = document.getElementById('auth-player-select').value;
+            const firstTime = isFirstTimePlayer(who);
+            const badgeEl = document.getElementById('auth-first-time-badge');
+            const confirmBox = document.getElementById('auth-pin-confirm-box');
+            const pinLabel = document.getElementById('auth-pin-label');
+            const pinInput = document.getElementById('auth-pin-input');
+            const submitBtn = document.getElementById('btn-auth-submit');
+
+            if (badgeEl) badgeEl.classList.toggle('hidden', !firstTime);
+            if (confirmBox) confirmBox.classList.toggle('hidden', !firstTime);
+            if (pinLabel) pinLabel.textContent = firstTime ? 'בחר קוד אישי חדש (4–6 ספרות)' : 'קוד אישי';
+            if (pinInput) pinInput.placeholder = firstTime ? 'בחר קוד (למשל 1234)' : '••••';
+            if (submitBtn) submitBtn.textContent = firstTime ? 'שמור קוד וכנס לשולחן' : 'כניסה לשולחן';
+        }
+        window.updateAuthModalMode = updateAuthModalMode;
 
         function populateAuthSelect() {
             const sel = document.getElementById('auth-player-select');
@@ -1436,8 +1779,11 @@
             sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>' +
                 (state.savedPlayers || []).map(p => {
                     const pName = typeof p === 'string' ? p : p.name;
-                    return `<option value="${pName}" ${prev === pName ? 'selected' : ''}>🎲 ${pName}</option>`;
+                    const hasPin = typeof p === 'object' && p.pin && String(p.pin).trim().length > 0;
+                    const suffix = (pName !== 'אייל' && !hasPin) ? ' (כניסה ראשונה)' : '';
+                    return `<option value="${pName}" ${prev === pName ? 'selected' : ''}>🎲 ${pName}${suffix}</option>`;
                 }).join('');
+            updateAuthModalMode();
         }
 
         const ADMIN_PIN = '230276';
@@ -1450,6 +1796,8 @@
             document.getElementById('top-current-user').textContent = currentUser.name;
             document.getElementById('auth-modal').classList.add('hidden');
             document.getElementById('auth-pin-input').value = '';
+            const confirmInp = document.getElementById('auth-pin-confirm-input');
+            if (confirmInp) confirmInp.value = '';
             renderAll();
         }
 
@@ -1463,10 +1811,29 @@
                 if (pin !== ADMIN_PIN) return showToast('קוד אישי שגוי', true);
                 applyLoggedInUser({ role: 'admin', name: 'אייל' });
             } else {
-                const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
+                const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === who);
+                if (idx === -1) return showToast('שחקן לא נמצא', true);
+                const sp = state.savedPlayers[idx];
                 const expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
-                if (!sp || !expectedPin || pin !== expectedPin) return showToast('קוד שחקן שגוי', true);
-                applyLoggedInUser({ role: 'player', name: typeof sp === 'string' ? sp : sp.name });
+
+                if (!expectedPin) {
+                    const confirmPin = (document.getElementById('auth-pin-confirm-input')?.value || '').trim();
+                    if (pin.length < 4) return showToast('בחר קוד אישי באורך 4–6 ספרות', true);
+                    if (pin !== confirmPin) return showToast('הקודים שהוזנו אינם תואמים', true);
+
+                    if (typeof state.savedPlayers[idx] === 'string') {
+                        state.savedPlayers[idx] = { name: who, pin };
+                    } else {
+                        state.savedPlayers[idx].pin = pin;
+                    }
+                    saveState();
+                    showToast(`הקוד האישי נשמר בהצלחה! ברוך הבא ${who}`);
+                    applyLoggedInUser({ role: 'player', name: who });
+                    return;
+                }
+
+                if (pin !== expectedPin) return showToast('קוד שחקן שגוי', true);
+                applyLoggedInUser({ role: 'player', name: who });
             }
         }
         window.handleAuthLogin = handleAuthLogin;
@@ -1478,10 +1845,20 @@
         window.openAuthModal = openAuthModal;
 
         document.getElementById('auth-pin-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const who = document.getElementById('auth-player-select').value;
+                if (isFirstTimePlayer(who)) {
+                    document.getElementById('auth-pin-confirm-input')?.focus();
+                } else {
+                    handleAuthLogin();
+                }
+            }
+        });
+
+        document.getElementById('auth-pin-confirm-input')?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleAuthLogin();
         });
 
-        // שחזור התחברות קודמת במכשיר אם קיימת
         try {
             const savedUserRaw = localStorage.getItem('pokerLeagueUser_v2');
             if (savedUserRaw) {
@@ -1492,62 +1869,11 @@
             }
         } catch (e) {}
 
-        // רישום Service Worker עבור PWA ועדכונים אוטומטיים
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
             });
         }
-
-        // יצירת אייקון PNG אמיתי (512x512) עבור אייפון ואנדרואיד
-        (function generatePngAppIcon() {
-            try {
-                const canvas = document.createElement('canvas');
-                canvas.width = 512;
-                canvas.height = 512;
-                const ctx = canvas.getContext('2d');
-                const grad = ctx.createRadialGradient(256, 200, 40, 256, 256, 360);
-                grad.addColorStop(0, '#065f46');
-                grad.addColorStop(1, '#022c22');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, 512, 512);
-
-                ctx.strokeStyle = 'rgba(16, 185, 129, 0.75)';
-                ctx.lineWidth = 16;
-                ctx.setLineDash([36, 22]);
-                ctx.beginPath();
-                ctx.arc(256, 256, 210, 0, Math.PI * 2);
-                ctx.stroke();
-
-                ctx.setLineDash([]);
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 260px Arial, sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('♠', 256, 275);
-
-                const pngUrl = canvas.toDataURL('image/png');
-                const appleIcon = document.getElementById('dynamic-apple-icon');
-                const favIcon = document.getElementById('dynamic-favicon');
-                if (appleIcon) appleIcon.href = pngUrl;
-                if (favIcon) favIcon.href = pngUrl;
-
-                const dynamicManifest = {
-                    name: "ליגת הפוקר - משחקי יום חמישי",
-                    short_name: "ליגת הפוקר",
-                    start_url: window.location.href.split('#')[0],
-                    display: "standalone",
-                    background_color: "#020617",
-                    theme_color: "#022c22",
-                    dir: "rtl",
-                    lang: "he",
-                    icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }]
-                };
-                const manifestBlob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/json' });
-                const manifestLink = document.getElementById('dynamic-manifest');
-                if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
-            } catch (e) {}
-        })();
 
         populateAuthSelect();
         startTimerLoop();
