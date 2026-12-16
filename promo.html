@@ -174,6 +174,23 @@
         <!-- תוכן הסצנות הדינמי -->
         <div id="scene-content" class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 text-center"></div>
 
+        <!-- מסך פתיחה להפעלת סאונד ומוזיקת רקע בנייד -->
+        <div id="start-overlay" class="absolute inset-0 z-30 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-5">
+            <div class="w-20 h-20 rounded-3xl bg-emerald-900/70 border-2 border-emerald-400 flex items-center justify-center text-5xl shadow-2xl animate-glow">
+                🃏
+            </div>
+            <div class="space-y-1.5">
+                <div class="text-xs font-black text-amber-300 tracking-wider">♠️ ליגת הפוקר • יום חמישי ♥️</div>
+                <h1 class="text-2xl font-black text-white">סרטון היכרות והדרכה</h1>
+                <p class="text-xs text-slate-300 max-w-xs mx-auto leading-relaxed">
+                    לחצו להפעלת הסרטון בליווי מוזיקת רקע וצלילי האפליקציה
+                </p>
+            </div>
+            <button id="btn-start-promo" onclick="startPromoWithAudio()" class="bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 active:scale-95 text-white font-black px-7 py-4 rounded-2xl text-base shadow-2xl animate-glow transition-all cursor-pointer">
+                ▶ הפעל סרטון עם סאונד
+            </button>
+        </div>
+
         <!-- תחתית קבועה עם הלוגו באנגלית בלבד -->
         <div class="relative z-20 p-3 text-center space-y-1.5">
             <div class="inline-flex items-center gap-2 bg-slate-950/75 border border-emerald-500/30 px-3 py-1 rounded-full text-[11px] text-slate-300 font-bold">
@@ -190,10 +207,12 @@
     </div>
 
     <script>
-        // מנוע אודיו: מוזיקת רקע פוקר-לאונג' + אפקטי מערכת (לחיצות, ביטול, התראת 200+, פעמון)
+        // מנוע אודיו: חיבור לקבצי MP3 ב-GitHub + מוזיקת רקע מובנית (או bg-music.mp3 אם הועלה)
         let soundEnabled = true;
+        let hasStarted = false;
         let audioCtx = null;
         let bgMusicTimer = null;
+        let bgMp3Audio = null;
         let bgStep = 0;
 
         function ensureAudioCtx() {
@@ -207,44 +226,77 @@
             return audioCtx;
         }
 
-        // מנגינת רקע נעימה וקצבית (גרוב פוקר לאונג')
+        function playRealMp3(filename, fallbackFn) {
+            if (!soundEnabled) return;
+            try {
+                const audio = new Audio(`./${filename}.mp3?v=${Date.now()}`);
+                audio.volume = 0.95;
+                audio.play().catch(() => {
+                    const audioNoExt = new Audio(`./${filename}?v=${Date.now()}`);
+                    audioNoExt.volume = 0.95;
+                    audioNoExt.play().catch(() => {
+                        if (fallbackFn) fallbackFn();
+                    });
+                });
+            } catch (e) {
+                if (fallbackFn) fallbackFn();
+            }
+        }
+
+        // מנגינת רקע פוקר-לאונג' (מנסה קודם bg-music.mp3 ב-GitHub, ואם לא קיים מנגן מנגינה מובנית)
         function startBgMusic() {
+            if (bgMp3Audio) {
+                if (soundEnabled && isPlaying && hasStarted) bgMp3Audio.play().catch(() => {});
+                return;
+            }
+            try {
+                const testBg = new Audio(`./bg-music.mp3?v=${Date.now()}`);
+                testBg.loop = true;
+                testBg.volume = 0.25;
+                testBg.play().then(() => {
+                    bgMp3Audio = testBg;
+                }).catch(() => {
+                    startSynthBgMusic();
+                });
+            } catch (e) {
+                startSynthBgMusic();
+            }
+        }
+
+        function startSynthBgMusic() {
             if (bgMusicTimer) return;
-            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83]; // A2 - C3 - D3 - E3
+            const bassNotes = [110, 110, 130.81, 146.83, 110, 110, 164.81, 146.83];
             const chordNotes = [220, 261.63, 329.63, 293.66];
             bgMusicTimer = setInterval(() => {
-                if (!soundEnabled || !isPlaying) return;
+                if (!soundEnabled || !isPlaying || !hasStarted) return;
                 const ctx = ensureAudioCtx();
                 if (!ctx) return;
                 const now = ctx.currentTime;
 
-                // תו בס רך
                 const osc = ctx.createOscillator();
                 const g = ctx.createGain();
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(bassNotes[bgStep % bassNotes.length], now);
-                g.gain.setValueAtTime(0.055, now);
-                g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+                g.gain.setValueAtTime(0.08, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
                 osc.connect(g); g.connect(ctx.destination);
-                osc.start(now); osc.stop(now + 0.35);
+                osc.start(now); osc.stop(now + 0.36);
 
-                // אקורד אווירה בכל 2 פעימות
                 if (bgStep % 2 === 0) {
                     const pad = ctx.createOscillator();
                     const pg = ctx.createGain();
                     pad.type = 'sine';
                     pad.frequency.setValueAtTime(chordNotes[(bgStep / 2) % chordNotes.length], now);
-                    pg.gain.setValueAtTime(0.032, now);
+                    pg.gain.setValueAtTime(0.045, now);
                     pg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
                     pad.connect(pg); pg.connect(ctx.destination);
                     pad.start(now); pad.stop(now + 0.66);
                 }
                 bgStep++;
-            }, 380);
+            }, 390);
         }
 
-        function playFx(type) {
-            if (!soundEnabled) return;
+        function playWebAudioFallback(type) {
             const ctx = ensureAudioCtx();
             if (!ctx) return;
             try {
@@ -253,8 +305,8 @@
                     const osc = ctx.createOscillator();
                     const g = ctx.createGain();
                     osc.type = 'sine';
-                    osc.frequency.setValueAtTime(920, now);
-                    osc.frequency.exponentialRampToValueAtTime(480, now + 0.045);
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(460, now + 0.045);
                     g.gain.setValueAtTime(0.14, now);
                     g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
                     osc.connect(g); g.connect(ctx.destination);
@@ -265,7 +317,7 @@
                         const g = ctx.createGain();
                         osc.type = 'sine';
                         osc.frequency.setValueAtTime(2150 + i * 330, now + d);
-                        g.gain.setValueAtTime(0.18, now + d);
+                        g.gain.setValueAtTime(0.2, now + d);
                         g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.11);
                         osc.connect(g); g.connect(ctx.destination);
                         osc.start(now + d); osc.stop(now + d + 0.11);
@@ -276,7 +328,7 @@
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(460, now);
                     osc.frequency.exponentialRampToValueAtTime(210, now + 0.22);
-                    g.gain.setValueAtTime(0.16, now);
+                    g.gain.setValueAtTime(0.18, now);
                     g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
                     osc.connect(g); g.connect(ctx.destination);
                     osc.start(now); osc.stop(now + 0.24);
@@ -286,7 +338,7 @@
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(440, now);
                     osc.frequency.exponentialRampToValueAtTime(920, now + 0.26);
-                    g.gain.setValueAtTime(0.22, now);
+                    g.gain.setValueAtTime(0.24, now);
                     g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
                     osc.connect(g); g.connect(ctx.destination);
                     osc.start(now); osc.stop(now + 0.36);
@@ -296,7 +348,7 @@
                         const g = ctx.createGain();
                         osc.type = 'triangle';
                         osc.frequency.setValueAtTime(987.77, now + d);
-                        g.gain.setValueAtTime(0.26, now + d);
+                        g.gain.setValueAtTime(0.28, now + d);
                         g.gain.exponentialRampToValueAtTime(0.001, now + d + 0.4);
                         osc.connect(g); g.connect(ctx.destination);
                         osc.start(now + d); osc.stop(now + d + 0.4);
@@ -305,11 +357,26 @@
             } catch (e) {}
         }
 
-        // פונקציית עזר לרינדור מקלדת מספרים וירטואלית עם הדגשת מקש נלחץ
-        function renderMobileKeypad(activeKey) {
+        function playFx(type) {
+            if (!soundEnabled || !hasStarted) return;
+            if (type === 'chip') {
+                playRealMp3('cash-register-sound-fx', () => playWebAudioFallback('chip'));
+            } else if (type === 'cancel') {
+                playRealMp3('cancel-that', () => playWebAudioFallback('cancel'));
+            } else if (type === 'alert') {
+                playRealMp3('holy-sheet', () => playWebAudioFallback('alert'));
+            } else if (type === 'bell') {
+                playRealMp3('round-bell', () => playWebAudioFallback('bell'));
+            } else {
+                playWebAudioFallback('tap');
+            }
+        }
+
+        // פונקציית עזר לרינדור מקלדת מספרים וירטואלית עם שמירת מקום קבוע (ללא קפיצות מסך)
+        function renderMobileKeypad(activeKey, isVisible = true) {
             const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'];
             return `
-                <div class="mobile-keypad grid grid-cols-3 gap-1.5 mt-2" dir="ltr">
+                <div class="mobile-keypad grid grid-cols-3 gap-1.5 mt-2 transition-opacity duration-200 ${isVisible ? 'opacity-100 visible' : 'opacity-0 invisible'}" dir="ltr">
                     ${keys.map(k => `
                         <div class="key-cap ${activeKey === k ? 'key-pressed' : ''}">${k}</div>
                     `).join('')}
@@ -317,19 +384,19 @@
             `;
         }
 
-        // 6 סצנות מונפשות עם שלבי ביניים (לחיצות מסך, פתיחת מקלדת, שעון רץ, קלוז-אפים)
+        // 6 סצנות מונפשות עם זמני צפייה ארוכים ונוחים לקריאה
         const SCENES = [
-            // שקופית 1: עמי בוחר את שמו, מקלדת נפתחת, מזין סיסמה ונכנס
+            // שקופית 1: עמי בוחר את שמו, מקלדת נפתחת במקום שמור מראש (ללא קפיצות מסך), מזין סיסמה ונכנס
             {
-                duration: 9500,
+                duration: 13000,
                 steps: [
-                    { at: 0, fx: 'chip' },
-                    { at: 1800, fx: 'tap' },
-                    { at: 3200, fx: 'tap' },
-                    { at: 4100, fx: 'tap' },
-                    { at: 5000, fx: 'tap' },
-                    { at: 5900, fx: 'tap' },
-                    { at: 7000, fx: 'chip' }
+                    { at: 0, fx: 'tap' },
+                    { at: 2200, fx: 'tap' },
+                    { at: 4000, fx: 'tap' },
+                    { at: 5200, fx: 'tap' },
+                    { at: 6400, fx: 'tap' },
+                    { at: 7600, fx: 'tap' },
+                    { at: 9200, fx: 'chip' }
                 ],
                 render: (stepIdx) => {
                     const selectedPlayer = stepIdx >= 1 ? '🎲 עמי' : 'בחר שחקן מהרשימה...';
@@ -348,15 +415,15 @@
                                     מחובר כ: עמי • הרשאה מאומתת
                                 </div>
                                 <h2 class="text-2xl font-black text-white">ברוך הבא לשולחן, עמי!</h2>
-                                <p class="text-xs text-slate-300 max-w-xs mx-auto">
-                                    כל שחקן נכנס עם הקוד האישי שלו ומנהל את הרכישות שלו בזמן אמת.
+                                <p class="text-xs text-slate-300 max-w-xs mx-auto leading-relaxed">
+                                    כל שחקן קובע קוד אישי בכניסה הראשונה ומנהל את הרכישות שלו בזמן אמת.
                                 </p>
                             </div>
                         `;
                     }
 
                     return `
-                        <div class="w-full space-y-2.5 animate-slide">
+                        <div class="w-full space-y-2.5">
                             <div class="space-y-0.5">
                                 <span class="text-[11px] font-black text-amber-300">♠️ ליגת הפוקר • יום חמישי</span>
                                 <h2 class="text-xl font-black text-white">כניסה אישית מהירה מהנייד</h2>
@@ -370,15 +437,15 @@
                                 </div>
 
                                 <div class="text-[11px] text-slate-400 font-bold pt-0.5">קוד אישי (4–6 ספרות)</div>
-                                <div class="bg-slate-950 border ${showKeyboard ? 'border-emerald-400 ring-2 ring-emerald-500/30' : 'border-slate-700'} rounded-xl py-2 text-center text-lg font-mono tracking-widest text-emerald-300 font-black min-h-[40px]">
-                                    ${dots || '<span class="text-slate-600 text-xs">הקש להזנת קוד</span>'}
+                                <div class="bg-slate-950 border ${showKeyboard ? 'border-emerald-400 ring-2 ring-emerald-500/30' : 'border-slate-700'} rounded-xl py-2 text-center text-lg font-mono tracking-widest text-emerald-300 font-black h-[42px] flex items-center justify-center">
+                                    ${dots || '<span class="text-slate-500 text-xs font-sans">הקש להזנת קוד</span>'}
                                 </div>
 
                                 <div class="bg-emerald-600 text-white font-black py-2 rounded-xl text-xs text-center shadow-lg">
                                     כניסה לשולחן
                                 </div>
 
-                                ${showKeyboard ? renderMobileKeypad(activeKey) : ''}
+                                ${renderMobileKeypad(activeKey, showKeyboard)}
                             </div>
                         </div>
                     `;
@@ -387,14 +454,14 @@
 
             // שקופית 2: עמי לוחץ ורוכש 2-3 כניסות + ביטול רכישה + הדגשת סכום, שעה, כמות שחקנים ומארח
             {
-                duration: 11500,
+                duration: 15000,
                 steps: [
                     { at: 0, fx: 'tap' },
-                    { at: 2000, fx: 'chip' },    // רכישה 1: 50
-                    { at: 4200, fx: 'chip' },    // רכישה 2: 100 (סה"כ 150)
-                    { at: 6500, fx: 'cancel' },  // ביטול אחרונה (חוזר ל-50)
-                    { at: 8600, fx: 'chip' },    // רכישה 3: 100 (150)
-                    { at: 9900, fx: 'alert' }    // רכישה 4: 50 -> 200 בפנים!
+                    { at: 2600, fx: 'chip' },    // רכישה 1: 50 (cash-register-sound-fx.mp3)
+                    { at: 5400, fx: 'chip' },    // רכישה 2: 100 (cash-register-sound-fx.mp3)
+                    { at: 8400, fx: 'cancel' },  // ביטול אחרונה (cancel-that.mp3)
+                    { at: 11000, fx: 'chip' },   // רכישה 3: 100 (cash-register-sound-fx.mp3)
+                    { at: 12800, fx: 'alert' }   // רכישה 4: 50 -> 200 בפנים! (holy-sheet.mp3)
                 ],
                 render: (stepIdx) => {
                     let total = 0;
@@ -458,7 +525,7 @@
                                         <span class="bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-black px-2 py-0.5 rounded-full">🥇 #1</span>
                                     </div>
                                     <div class="flex items-center gap-1.5">
-                                        <span class="bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-xs font-black px-2.5 py-0.5 rounded-lg transition-all scale-105">
+                                        <span class="bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-xs font-black px-2.5 py-0.5 rounded-lg transition-all">
                                             משחק: ${total} ₪
                                         </span>
                                     </div>
@@ -467,7 +534,7 @@
                                 <!-- 4 כפתורי ז'יטונים עגולים -->
                                 <div class="flex items-center justify-around py-1">
                                     ${[20, 30, 50, 100].map(val => `
-                                        <div class="poker-chip-demo chip-${val} ${activeChip === val ? 'scale-115 ring-4 ring-white touch-ring' : ''}">
+                                        <div class="poker-chip-demo chip-${val} ${activeChip === val ? 'scale-110 ring-4 ring-white touch-ring' : ''}">
                                             ${val}
                                         </div>
                                     `).join('')}
@@ -493,17 +560,16 @@
 
             // שקופית 3: הזנה חיה במקלדת הנייד והתראת איזון הקופה בזמן אמת
             {
-                duration: 10500,
+                duration: 14000,
                 steps: [
                     { at: 0, fx: 'tap' },
-                    { at: 2000, fx: 'tap' },
-                    { at: 3200, fx: 'tap' },
-                    { at: 4400, fx: 'tap' },
-                    { at: 6800, fx: 'tap' },
-                    { at: 8200, fx: 'chip' }
+                    { at: 2600, fx: 'tap' },
+                    { at: 4200, fx: 'tap' },
+                    { at: 5800, fx: 'tap' },
+                    { at: 9200, fx: 'tap' },
+                    { at: 11200, fx: 'chip' }
                 ],
                 render: (stepIdx) => {
-                    // כניסות כוללות בשולחן: 800 ₪ (עמי 200 + אודי 200 + שאר השולחן 400)
                     let amiVal = '';
                     let activeKey = '';
                     if (stepIdx === 1) { amiVal = '5'; activeKey = '5'; }
@@ -512,7 +578,7 @@
                     else if (stepIdx >= 5) { amiVal = '560'; activeKey = stepIdx === 5 ? '6' : '✓'; }
 
                     const amiNum = Number(amiVal || 0);
-                    const totalOut = amiNum + 240; // אודי 240 ₪
+                    const totalOut = amiNum + 240;
                     const diff = totalOut - 800;
                     const isBalanced = diff === 0;
                     const showKeyboard = stepIdx >= 1 && stepIdx <= 5;
@@ -543,8 +609,8 @@
                                         : `⚠️ שימו לב! הקופה אינה מאוזנת (${diff > 0 ? 'עודף +' + diff : 'חוסר ' + diff} ₪)`}
                                 </div>
 
-                                ${showKeyboard ? renderMobileKeypad(activeKey) : `
-                                    <div class="bg-emerald-600 text-white font-black py-2 rounded-xl text-xs text-center shadow-lg">
+                                ${showKeyboard ? renderMobileKeypad(activeKey, true) : `
+                                    <div class="bg-emerald-600 text-white font-black py-2.5 rounded-xl text-xs text-center shadow-lg">
                                         ✓ שמור לטבלת הליגה ולהיסטוריה
                                     </div>
                                 `}
@@ -554,15 +620,15 @@
                 }
             },
 
-            // שקופית 4: שעון הטורניר רץ מספר שניות ועובר לשלב הבא עם צליל פעמון
+            // שקופית 4: שעון הטורניר רץ מספר שניות ועובר לשלב הבא עם צליל round-bell.mp3
             {
-                duration: 9500,
+                duration: 12500,
                 steps: [
                     { at: 0, fx: 'tap' },      // 00:04
-                    { at: 1300, fx: 'tap' },   // 00:03
-                    { at: 2600, fx: 'tap' },   // 00:02
-                    { at: 3900, fx: 'tap' },   // 00:01
-                    { at: 5200, fx: 'bell' }   // 00:00 -> שלב 4 + פעמון!
+                    { at: 1800, fx: 'tap' },   // 00:03
+                    { at: 3600, fx: 'tap' },   // 00:02
+                    { at: 5400, fx: 'tap' },   // 00:01
+                    { at: 7200, fx: 'bell' }   // 00:00 -> שלב 4 + round-bell.mp3!
                 ],
                 render: (stepIdx) => {
                     const isNextLevel = stepIdx >= 4;
@@ -605,10 +671,10 @@
 
             // שקופית 5: קלוז-אפ על הנתונים האישיים של עמי ואחריו קלוז-אפ על נתוני המשחק וסיכום הוואטסאפ
             {
-                duration: 10000,
+                duration: 13000,
                 steps: [
                     { at: 0, fx: 'chip' },     // שלב 1: קלוז-אפ נתונים אישיים של עמי
-                    { at: 5000, fx: 'tap' }    // שלב 2: קלוז-אפ נתוני המשחק ווואטסאפ
+                    { at: 6500, fx: 'tap' }    // שלב 2: קלוז-אפ נתוני המשחק ווואטסאפ
                 ],
                 render: (stepIdx) => {
                     if (stepIdx === 0) {
@@ -660,9 +726,9 @@
                 }
             },
 
-            // שקופית 6: כפי שהייתה - קריאה לפעולה וכפתור לחיץ לאפליקציה
+            // שקופית 6: קריאה לפעולה וכפתור לחיץ לאפליקציה
             {
-                duration: 8500,
+                duration: 10000,
                 steps: [
                     { at: 0, fx: 'chip' }
                 ],
@@ -695,8 +761,20 @@
         let currentScene = 0;
         let currentStepIdx = 0;
         let elapsed = 0;
-        let isPlaying = true;
+        let isPlaying = false;
         let lastTick = performance.now();
+
+        function startPromoWithAudio() {
+            hasStarted = true;
+            isPlaying = true;
+            lastTick = performance.now();
+            const overlay = document.getElementById('start-overlay');
+            if (overlay) overlay.classList.add('hidden');
+            document.getElementById('btn-play-pause').textContent = '⏸ השהה';
+            ensureAudioCtx();
+            startBgMusic();
+            renderScene(0);
+        }
 
         function renderScene(index) {
             currentScene = index;
@@ -705,7 +783,7 @@
             document.getElementById('scene-counter').textContent = `${index + 1} / ${SCENES.length}`;
             const scene = SCENES[index];
             document.getElementById('scene-content').innerHTML = scene.render(0);
-            if (scene.steps && scene.steps[0]) playFx(scene.steps[0].fx);
+            if (hasStarted && scene.steps && scene.steps[0]) playFx(scene.steps[0].fx);
 
             SCENES.forEach((_, i) => {
                 const bar = document.getElementById(`prog-${i}`);
@@ -719,14 +797,13 @@
             const dt = now - lastTick;
             lastTick = now;
 
-            if (isPlaying) {
+            if (isPlaying && hasStarted) {
                 elapsed += dt;
                 const scene = SCENES[currentScene];
                 const pct = Math.min(100, (elapsed / scene.duration) * 100);
                 const bar = document.getElementById(`prog-${currentScene}`);
                 if (bar) bar.style.width = `${pct}%`;
 
-                // בדיקת מעבר לשלב הביניים הבא בתוך הסצנה
                 if (scene.steps) {
                     let nextStep = 0;
                     for (let i = 0; i < scene.steps.length; i++) {
@@ -744,6 +821,7 @@
                         renderScene(currentScene + 1);
                     } else {
                         isPlaying = false;
+                        if (bgMp3Audio) bgMp3Audio.pause();
                         document.getElementById('btn-play-pause').textContent = '▶ נגן שוב';
                     }
                 }
@@ -752,6 +830,10 @@
         }
 
         function togglePlay() {
+            if (!hasStarted) {
+                startPromoWithAudio();
+                return;
+            }
             ensureAudioCtx();
             startBgMusic();
             if (!isPlaying && currentScene === SCENES.length - 1 && elapsed >= SCENES[currentScene].duration) {
@@ -760,14 +842,25 @@
             }
             isPlaying = !isPlaying;
             lastTick = performance.now();
+            if (bgMp3Audio) {
+                if (isPlaying && soundEnabled) bgMp3Audio.play().catch(() => {});
+                else bgMp3Audio.pause();
+            }
             document.getElementById('btn-play-pause').textContent = isPlaying ? '⏸ השהה' : '▶ המשך';
         }
 
         function restartVideo() {
+            hasStarted = true;
+            const overlay = document.getElementById('start-overlay');
+            if (overlay) overlay.classList.add('hidden');
             ensureAudioCtx();
             startBgMusic();
             isPlaying = true;
             lastTick = performance.now();
+            if (bgMp3Audio && soundEnabled) {
+                bgMp3Audio.currentTime = 0;
+                bgMp3Audio.play().catch(() => {});
+            }
             document.getElementById('btn-play-pause').textContent = '⏸ השהה';
             renderScene(0);
         }
@@ -776,6 +869,10 @@
             ensureAudioCtx();
             startBgMusic();
             soundEnabled = !soundEnabled;
+            if (bgMp3Audio) {
+                if (soundEnabled && isPlaying) bgMp3Audio.play().catch(() => {});
+                else bgMp3Audio.pause();
+            }
             const btn = document.getElementById('btn-sound');
             btn.textContent = soundEnabled ? '🔊 מוזיקה ואפקטים' : '🔇 מושתק';
             btn.className = soundEnabled
@@ -800,15 +897,9 @@
             }
         }
 
-        // הפעלת סאונד/מוזיקה גם בלחיצה ראשונה על המסך (נדרש בדפדפני מובייל)
-        document.body.addEventListener('pointerdown', () => {
-            ensureAudioCtx();
-            startBgMusic();
-        }, { once: true });
-
         // לחיצה על צד שמאל/ימין של הסרטון מדלגת בין סצנות
         document.getElementById('video-stage').addEventListener('click', (e) => {
-            if (e.target.closest('a')) return;
+            if (!hasStarted || e.target.closest('a') || e.target.closest('button')) return;
             ensureAudioCtx();
             startBgMusic();
             const rect = e.currentTarget.getBoundingClientRect();
