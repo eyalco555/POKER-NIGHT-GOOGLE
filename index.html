@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.10.0)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v3.0)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.10.0</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.0</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -371,7 +371,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.10.0</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.0</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -381,7 +381,7 @@
                 <div>
                     <label class="block text-xs text-slate-400 font-semibold mb-1">מי אתה?</label>
                     <select id="auth-player-select" onchange="updateAuthModalMode()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-                        <option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>
+                        <option value="__ADMIN__">👑 מנהל השולחן</option>
                     </select>
                 </div>
                 <div id="auth-first-time-badge" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-2 text-xs text-amber-200 text-center font-bold">
@@ -481,6 +481,7 @@
                 { name: "רותם", pin: "" }
             ],
             livePlayers: [],
+            adminPin: '',
             gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
             soundType: "cash-register-sound-fx",
@@ -503,8 +504,8 @@
         let userDismissedSharedModal = false;
 
         function getLoggedInPlayerName() {
-            if (!currentUser) return null;
-            return (currentUser.name === 'אייל (מנהל)' || currentUser.name === 'מנהל') ? 'אייל' : currentUser.name;
+            if (!currentUser || currentUser.role === 'admin') return null;
+            return currentUser.name;
         }
 
         function playMp3File(filename, fallbackFn, isTest = false) {
@@ -651,6 +652,7 @@
                     state = {
                         savedPlayers: data.savedPlayers || state.savedPlayers,
                         livePlayers: data.livePlayers || [],
+                        adminPin: data.adminPin || '',
                         gameDate: data.gameDate || new Date().toISOString().split('T')[0],
                         hostName: data.hostName || "",
                         soundType: (data.soundType === 'cash-register-sound-fix' || !data.soundType) ? "cash-register-sound-fx" : data.soundType,
@@ -1296,7 +1298,16 @@
 
             const adminPinsEl = document.getElementById('admin-pins-list');
             if (adminPinsEl && isAdmin) {
-                adminPinsEl.innerHTML = (state.savedPlayers || []).map(sp => {
+                const adminRowHtml = `
+                        <div class="flex items-center justify-between gap-2 bg-amber-900/40 border border-amber-700/50 px-2.5 py-1.5 rounded-xl text-xs">
+                            <span class="font-bold text-amber-200">👑 מנהל השולחן <span class="text-[10px] text-amber-400/80">(${state.adminPin ? 'קוד מוגדר' : 'קוד זמני — קבע קוד חדש'})</span></span>
+                            <div class="flex items-center gap-1">
+                                <input type="text" dir="ltr" id="admin-pin-input-__ADMIN__" maxlength="6" inputmode="numeric" placeholder="קוד חדש" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center text-xs text-white">
+                                <button type="button" onclick="adminSetAdminPin()" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2 py-1 rounded-lg text-[11px]">שמור</button>
+                            </div>
+                        </div>
+                    `;
+                adminPinsEl.innerHTML = adminRowHtml + (state.savedPlayers || []).map(sp => {
                     const pName = typeof sp === 'string' ? sp : sp.name;
                     const pPin = (typeof sp === 'object' && sp.pin) ? String(sp.pin) : '';
                     return `
@@ -1305,7 +1316,7 @@
                             <div class="flex items-center gap-1">
                                 <input type="text" dir="ltr" id="admin-pin-input-${pName}" maxlength="6" inputmode="numeric" placeholder="קוד חדש" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center text-xs text-white">
                                 <button type="button" onclick="adminSetPlayerPin('${pName}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2 py-1 rounded-lg text-[11px]">שמור</button>
-                                ${pName !== 'אייל' ? `<button type="button" onclick="adminResetPlayerPin('${pName}')" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold px-2 py-1 rounded-lg text-[11px]">אפס</button>` : ''}
+                                <button type="button" onclick="adminResetPlayerPin('${pName}')" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold px-2 py-1 rounded-lg text-[11px]">אפס</button>
                             </div>
                         </div>
                     `;
@@ -1716,6 +1727,19 @@
             showToast(`הסיסמה של ${playerName} עודכנה`);
         };
 
+        window.adminSetAdminPin = function() {
+            if (currentUser?.role !== 'admin') return;
+            const inp = document.getElementById('admin-pin-input-__ADMIN__');
+            const newPin = inp ? inp.value.trim() : '';
+            if (!newPin || newPin.length < 4) {
+                return showToast('הזן קוד מנהל חדש באורך 4–6 ספרות', true);
+            }
+            state.adminPin = newPin;
+            if (inp) inp.value = '';
+            saveState();
+            showToast('קוד מנהל השולחן עודכן');
+        };
+
         window.adminResetPlayerPin = function(playerName) {
             if (currentUser?.role !== 'admin') return;
             const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === playerName);
@@ -1762,10 +1786,11 @@
         });
 
         function isFirstTimePlayer(who) {
-            if (!who || who === '__ADMIN__' || who === 'אייל') return false;
+            if (!who || who === '__ADMIN__') return false;
             const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
             if (!sp) return false;
             const existingPin = (typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+            if (who === 'אייל' && existingPin === ADMIN_PIN) return true;
             return !existingPin;
         }
 
@@ -1790,11 +1815,11 @@
             const sel = document.getElementById('auth-player-select');
             if (!sel) return;
             const prev = sel.value;
-            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן (אייל)</option>' +
+            sel.innerHTML = '<option value="__ADMIN__">👑 מנהל השולחן</option>' +
                 (state.savedPlayers || []).map(p => {
                     const pName = typeof p === 'string' ? p : p.name;
                     const hasPin = typeof p === 'object' && p.pin && String(p.pin).trim().length > 0;
-                    const suffix = (pName !== 'אייל' && !hasPin) ? ' (כניסה ראשונה)' : '';
+                    const suffix = isFirstTimePlayer(pName) ? ' (כניסה ראשונה)' : '';
                     return `<option value="${pName}" ${prev === pName ? 'selected' : ''}>🎲 ${pName}${suffix}</option>`;
                 }).join('');
             updateAuthModalMode();
@@ -1803,9 +1828,11 @@
         const ADMIN_PIN = '230276';
 
         function getAdminPin() {
+            if (state.adminPin && String(state.adminPin).trim()) return String(state.adminPin).trim();
             const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === 'אייל');
             const savedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
-            return savedPin || ADMIN_PIN;
+            if (savedPin && savedPin !== ADMIN_PIN) return savedPin;
+            return ADMIN_PIN;
         }
 
         function applyLoggedInUser(userObj) {
@@ -1826,15 +1853,13 @@
             const pin = document.getElementById('auth-pin-input').value.trim();
             if (who === '__ADMIN__') {
                 if (pin !== getAdminPin()) return showToast('קוד מנהל שגוי', true);
-                applyLoggedInUser({ role: 'admin', name: 'אייל (מנהל)' });
-            } else if (who === 'אייל') {
-                if (pin !== getAdminPin()) return showToast('קוד אישי שגוי', true);
-                applyLoggedInUser({ role: 'admin', name: 'אייל' });
+                applyLoggedInUser({ role: 'admin', name: 'מנהל השולחן' });
             } else {
                 const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === who);
                 if (idx === -1) return showToast('שחקן לא נמצא', true);
                 const sp = state.savedPlayers[idx];
-                const expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+                let expectedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+                if (who === 'אייל' && expectedPin === ADMIN_PIN) expectedPin = '';
 
                 if (!expectedPin) {
                     const confirmPin = (document.getElementById('auth-pin-confirm-input')?.value || '').trim();
@@ -1883,7 +1908,10 @@
             const savedUserRaw = localStorage.getItem('pokerLeagueUser_v2');
             if (savedUserRaw) {
                 const parsedUser = JSON.parse(savedUserRaw);
-                if (parsedUser && parsedUser.name && parsedUser.role) {
+                const isOldFormat = parsedUser && parsedUser.role === 'admin' && (parsedUser.name === 'אייל' || parsedUser.name === 'אייל (מנהל)');
+                if (isOldFormat) {
+                    localStorage.removeItem('pokerLeagueUser_v2');
+                } else if (parsedUser && parsedUser.name && parsedUser.role) {
                     applyLoggedInUser(parsedUser);
                 }
             }
