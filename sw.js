@@ -1,9 +1,10 @@
-const CACHE_NAME = 'poker-league-v2.9.9.6';
+const CACHE_NAME = 'poker-league-v2.10.0';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

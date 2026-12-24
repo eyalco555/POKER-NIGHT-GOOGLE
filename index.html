@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v2.9.9.9)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v2.10.0)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.9.9.9</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v2.10.0</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -371,7 +371,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.9.9.9</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v2.10.0</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -1301,7 +1301,7 @@
                     const pPin = (typeof sp === 'object' && sp.pin) ? String(sp.pin) : '';
                     return `
                         <div class="flex items-center justify-between gap-2 bg-slate-800/80 px-2.5 py-1.5 rounded-xl text-xs">
-                            <span class="font-bold text-white">${pName} <span class="text-[10px] text-slate-400">(${pPin ? 'קוד: ' + pPin : 'ללא קוד'})</span></span>
+                            <span class="font-bold text-white">${pName} <span class="text-[10px] text-slate-400">(${pPin ? 'קוד מוגדר' : 'ללא קוד'})</span></span>
                             <div class="flex items-center gap-1">
                                 <input type="text" dir="ltr" id="admin-pin-input-${pName}" maxlength="6" inputmode="numeric" placeholder="קוד חדש" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-center text-xs text-white">
                                 <button type="button" onclick="adminSetPlayerPin('${pName}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-bold px-2 py-1 rounded-lg text-[11px]">שמור</button>
@@ -1713,7 +1713,7 @@
             if (inp) inp.value = '';
             populateAuthSelect();
             saveState();
-            showToast(`הסיסמה של ${playerName} עודכנה ל-${newPin}`);
+            showToast(`הסיסמה של ${playerName} עודכנה`);
         };
 
         window.adminResetPlayerPin = function(playerName) {
@@ -1802,6 +1802,12 @@
 
         const ADMIN_PIN = '230276';
 
+        function getAdminPin() {
+            const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === 'אייל');
+            const savedPin = (sp && typeof sp === 'object' && sp.pin) ? String(sp.pin).trim() : '';
+            return savedPin || ADMIN_PIN;
+        }
+
         function applyLoggedInUser(userObj) {
             currentUser = userObj;
             try {
@@ -1819,10 +1825,10 @@
             const who = document.getElementById('auth-player-select').value;
             const pin = document.getElementById('auth-pin-input').value.trim();
             if (who === '__ADMIN__') {
-                if (pin !== ADMIN_PIN) return showToast('קוד מנהל שגוי', true);
+                if (pin !== getAdminPin()) return showToast('קוד מנהל שגוי', true);
                 applyLoggedInUser({ role: 'admin', name: 'אייל (מנהל)' });
             } else if (who === 'אייל') {
-                if (pin !== ADMIN_PIN) return showToast('קוד אישי שגוי', true);
+                if (pin !== getAdminPin()) return showToast('קוד אישי שגוי', true);
                 applyLoggedInUser({ role: 'admin', name: 'אייל' });
             } else {
                 const idx = (state.savedPlayers || []).findIndex(p => (typeof p === 'string' ? p : p.name) === who);
