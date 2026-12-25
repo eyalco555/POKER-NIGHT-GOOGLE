@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v3.1)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v3.2)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.1</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.2</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -115,7 +115,7 @@
                 </div>
             </div>
 
-            <!-- כרטיס סקר שבועי (v3.1) -->
+            <!-- כרטיס סקר שבועי (v3.2) -->
             <div id="poll-card"></div>
 
             <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
@@ -374,7 +374,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.1</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.2</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -506,6 +506,8 @@
         let bannerTimeout = null;
         let expandedRankBadges = {};
         let isManualModalMode = false;
+        let historyCalCursor = null;
+        let historySelectedDate = null;
         let userDismissedSharedModal = false;
 
         function getLoggedInPlayerName() {
@@ -1172,7 +1174,7 @@
         };
 
 
-        // ===== סקר שבועי (v3.1) =====
+        // ===== סקר שבועי (v3.2) =====
         function pollCloseTime(poll) {
             if (!poll || !poll.date) return null;
             return new Date(poll.date + 'T12:00:00');
@@ -1647,9 +1649,7 @@
             renderTable('league-table', leagueRows);
 
             const histEl = document.getElementById('history-list');
-            histEl.innerHTML = (state.history || []).length === 0
-                ? '<div class="text-xs text-slate-500 text-center py-6">אין היסטוריית משחקים עדיין</div>'
-                : (state.history || []).map((g, idx) => `
+            const historyCard = (g, idx) => `
                     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                         <div class="flex items-center justify-between gap-2">
                             <div>
@@ -1699,10 +1699,73 @@
                             </div>
                         ` : ''}
                     </div>
-                `).join('');
+                `;
+            const histGames = state.history || [];
+            const gameDates = new Set(histGames.map(g => g.date).filter(Boolean));
+            if (!historySelectedDate) {
+                historySelectedDate = histGames.length ? histGames[0].date : new Date().toISOString().split('T')[0];
+            }
+            if (!historyCalCursor) {
+                const base = historySelectedDate ? new Date(historySelectedDate + 'T12:00:00') : new Date();
+                historyCalCursor = new Date(base.getFullYear(), base.getMonth(), 1);
+            }
+            const calY = historyCalCursor.getFullYear();
+            const calM = historyCalCursor.getMonth();
+            const monthNames = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+            const firstDow = new Date(calY, calM, 1).getDay();
+            const daysInMonth = new Date(calY, calM + 1, 0).getDate();
+            const pad2 = n => String(n).padStart(2, '0');
+            let calCells = ['א','ב','ג','ד','ה','ו','ש'].map(d => `<div class="text-center text-[11px] font-bold text-slate-400 py-1">${d}</div>`).join('');
+            for (let i = 0; i < firstDow; i++) calCells += '<div></div>';
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${calY}-${pad2(calM + 1)}-${pad2(d)}`;
+                const dow = new Date(calY, calM, d).getDay();
+                const hasGame = gameDates.has(key);
+                const isThu = dow === 4;
+                const sel = historySelectedDate === key;
+                const cls = hasGame
+                    ? 'bg-emerald-900/70 border-emerald-500 text-emerald-100'
+                    : isThu
+                        ? 'bg-slate-800 border-sky-700 text-slate-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-500';
+                calCells += `<button onclick="selectHistoryDate('${key}')" class="relative aspect-square rounded-xl border text-sm font-black ${cls} ${sel ? 'ring-2 ring-amber-400' : ''}">${d}<span class="absolute bottom-0.5 right-1/2 translate-x-1/2 text-[9px] leading-none">${hasGame ? '🟢' : isThu ? '⚪' : ''}</span></button>`;
+            }
+            const selectedGames = histGames.map((g, idx) => ({ g, idx })).filter(x => x.g.date === historySelectedDate);
+            const selDateObj = historySelectedDate ? new Date(historySelectedDate + 'T12:00:00') : null;
+            const selLabel = selDateObj ? selDateObj.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+            histEl.innerHTML = `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="moveHistoryMonth(-1)" class="bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-black">‹ חודש קודם</button>
+                        <div class="text-sm font-black text-white">📅 ${monthNames[calM]} ${calY}</div>
+                        <button onclick="moveHistoryMonth(1)" class="bg-slate-800 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-black">חודש הבא ›</button>
+                    </div>
+                    <div class="grid grid-cols-7 gap-1.5">${calCells}</div>
+                    <div class="flex flex-wrap gap-3 text-[11px] text-slate-400 pt-1">
+                        <span>🟢 היה משחק</span><span>⚪ חמישי בלי משחק</span><span>לחיצה על תאריך פותחת את פרטי הערב</span>
+                    </div>
+                </div>
+                <div class="text-xs font-black text-slate-300 pt-1">${selLabel}</div>
+                ${selectedGames.length
+                    ? selectedGames.map(x => historyCard(x.g, x.idx)).join('')
+                    : '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs text-slate-500 text-center">לא היה משחק בתאריך הזה</div>'}
+            `;
 
             updateTimerDisplay();
         }
+
+        window.selectHistoryDate = function(key) {
+            historySelectedDate = key;
+            const d = new Date(key + 'T12:00:00');
+            historyCalCursor = new Date(d.getFullYear(), d.getMonth(), 1);
+            renderAll();
+        };
+
+        window.moveHistoryMonth = function(delta) {
+            if (!historyCalCursor) historyCalCursor = new Date();
+            historyCalCursor = new Date(historyCalCursor.getFullYear(), historyCalCursor.getMonth() + delta, 1);
+            renderAll();
+        };
 
         window.deleteHistory = function(idx) {
             state.history.splice(idx, 1);
@@ -1714,22 +1777,42 @@
             const g = state.history[idx];
             if (!g) return;
             const players = g.players || [];
-            const sorted = [...players].sort((a, b) => (b.net || 0) - (a.net || 0));
-            const bigWinner = sorted[0];
-            const bigLoser = sorted[sorted.length - 1];
+            const hasTourney = !!(g.tournament && (g.tournament.winners || []).length);
+            const participants = hasTourney
+                ? (g.tournament.participants || players.map(x => x.name))
+                : [];
+            const fmt = n => `${n >= 0 ? '+' : ''}${n}`;
+            const rowsMap = {};
+            players.forEach(pl => {
+                rowsMap[pl.name] = { name: pl.name, cash: pl.net || 0, tourney: null, medal: '' };
+            });
+            participants.forEach(name => {
+                if (!rowsMap[name]) rowsMap[name] = { name, cash: 0, tourney: null, medal: '' };
+                const winObj = (g.tournament.winners || []).find(w => w.name === name);
+                rowsMap[name].tourney = (winObj ? (winObj.prize || 0) : 0) - 50;
+                rowsMap[name].medal = winObj ? (winObj.place === 1 ? '🥇' : winObj.place === 2 ? '🥈' : '🥉') : '';
+            });
+            const rows = Object.values(rowsMap)
+                .map(r => ({ ...r, total: r.cash + (r.tourney || 0) }))
+                .sort((a, b) => b.total - a.total);
+            const bigWinner = rows[0];
 
             let text = `♠️ *ליגת הפוקר של יום חמישי (${g.date || ''})* ♠️\n`;
             if (g.host) text += `👑 מארח: ${g.host} (50 ₪ אירוח בנפרד)\n`;
-            if (bigWinner && bigLoser) {
-                text += `\n🏆 המרוויח הגדול: *${bigWinner.name}* (${bigWinner.net >= 0 ? '+' : ''}${bigWinner.net} ₪)\n`;
+            if (bigWinner) {
+                text += `\n🏆 המרוויח הגדול: *${bigWinner.name}* (${fmt(bigWinner.total)} ₪)\n`;
             }
-            text += `\n📊 *תוצאות הערב (צ'יפים):*\n`;
-            sorted.forEach(p => {
-                const icon = (p.net || 0) >= 0 ? '🟢' : '🔴';
-                text += `${icon} ${p.name}: ${p.net >= 0 ? '+' : ''}${p.net} ₪\n`;
+            text += hasTourney ? `\n📊 *סיכום הערב (קאש + טורניר):*\n` : `\n📊 *תוצאות הערב (צ'יפים):*\n`;
+            rows.forEach(r => {
+                const icon = r.total >= 0 ? '🟢' : '🔴';
+                if (hasTourney && r.tourney !== null) {
+                    text += `${icon} ${r.name}: קאש ${fmt(r.cash)} | טורניר${r.medal ? ' ' + r.medal : ''} ${fmt(r.tourney)} | סה"כ ${fmt(r.total)} ₪\n`;
+                } else {
+                    text += `${icon} ${r.name}: ${fmt(r.total)} ₪\n`;
+                }
             });
-            if (g.tournament?.winners?.length) {
-                const pool = g.tournament.pool || 350;
+            if (hasTourney) {
+                const pool = g.tournament.pool || participants.length * 50;
                 text += `\n🏆 *טורניר הערב (קופה: ${pool} ₪):*\n`;
                 g.tournament.winners.forEach(w => {
                     const medal = w.place === 1 ? '🥇' : w.place === 2 ? '🥈' : '🥉';
