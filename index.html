@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v3.0.1)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v3.1)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.0.1</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.1</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -114,6 +114,9 @@
                     <span class="bg-amber-500/15 border border-amber-500/30 text-amber-300 px-2.5 py-1 rounded-xl">🏠 מארח: <span id="live-host-display" class="font-black">טרם נקבע</span></span>
                 </div>
             </div>
+
+            <!-- כרטיס סקר שבועי (v3.1) -->
+            <div id="poll-card"></div>
 
             <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
             <div id="active-closing-banner" class="hidden bg-rose-500/15 border border-rose-500/50 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 transition-all">
@@ -371,7 +374,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.0.1</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.1</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -484,6 +487,8 @@
             adminPin: '',
             gameDate: new Date().toISOString().split('T')[0],
             hostName: "",
+            poll: null,
+            purchasesOpen: true,
             soundType: "cash-register-sound-fx",
             lastAlert: null,
             closingSession: {
@@ -655,6 +660,8 @@
                         adminPin: data.adminPin || '',
                         gameDate: data.gameDate || new Date().toISOString().split('T')[0],
                         hostName: data.hostName || "",
+                        poll: data.poll || null,
+                        purchasesOpen: data.purchasesOpen !== false,
                         soundType: (data.soundType === 'cash-register-sound-fix' || !data.soundType) ? "cash-register-sound-fx" : data.soundType,
                         lastAlert: data.lastAlert || null,
                         closingSession: {
@@ -1164,6 +1171,181 @@
             renderAll();
         };
 
+
+        // ===== סקר שבועי (v3.1) =====
+        function pollCloseTime(poll) {
+            if (!poll || !poll.date) return null;
+            return new Date(poll.date + 'T12:00:00');
+        }
+        function pollIsOpen() {
+            if (!state.poll || !state.poll.active) return false;
+            const close = pollCloseTime(state.poll);
+            return close && new Date() < close;
+        }
+        function nextPollThursday() {
+            const now = new Date();
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let add = (4 - d.getDay() + 7) % 7; // 4 = Thursday
+            const candidate = new Date(d); candidate.setDate(d.getDate() + add);
+            if (new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate(), 12, 0, 0) <= now) {
+                candidate.setDate(candidate.getDate() + 7);
+            }
+            const pad = n => String(n).padStart(2, '0');
+            return candidate.getFullYear() + '-' + pad(candidate.getMonth() + 1) + '-' + pad(candidate.getDate());
+        }
+        function pollLists() {
+            const names = (state.savedPlayers || []).map(sp => typeof sp === 'string' ? sp : sp.name);
+            const answers = (state.poll && state.poll.answers) || {};
+            const lists = { inn: [], maybe: [], out: [], host: [], noAnswer: [] };
+            names.forEach(n => {
+                const a = answers[n];
+                if (a === 'in') lists.inn.push(n);
+                else if (a === 'host') { lists.inn.push(n); lists.host.push(n); }
+                else if (a === 'maybe') lists.maybe.push(n);
+                else if (a === 'out') lists.out.push(n);
+                else lists.noAnswer.push(n);
+            });
+            return lists;
+        }
+        function syncPollToTable() {
+            if (!state.poll) return;
+            const lists = pollLists();
+            lists.inn.forEach(n => {
+                if (!state.livePlayers.some(p => p.name === n)) {
+                    state.livePlayers.push({ name: n, buyIns: [], inTournament: false, paidHost: true });
+                }
+            });
+            const removeNames = [...lists.maybe, ...lists.out];
+            state.livePlayers = state.livePlayers.filter(p => {
+                if (!removeNames.includes(p.name)) return true;
+                return (p.buyIns || []).length > 0 || p.inTournament;
+            });
+            if (lists.host.length === 1) {
+                state.hostName = lists.host[0];
+                state.poll.hostChoice = lists.host[0];
+                state.poll.hostChoiceManual = false;
+            } else if (lists.host.length > 1) {
+                if (state.poll.hostChoiceManual && state.poll.hostChoice && lists.host.includes(state.poll.hostChoice)) {
+                    state.hostName = state.poll.hostChoice;
+                } else {
+                    state.poll.hostChoice = '';
+                    state.poll.hostChoiceManual = false;
+                    state.hostName = '';
+                }
+            } else {
+                if (state.poll.hostChoice && state.hostName === state.poll.hostChoice) state.hostName = '';
+                state.poll.hostChoice = '';
+                state.poll.hostChoiceManual = false;
+            }
+        }
+        window.setPollAnswer = function(status) {
+            const me = getLoggedInPlayerName();
+            if (!me || !pollIsOpen()) return;
+            if (!state.poll.answers) state.poll.answers = {};
+            if (state.poll.answers[me] === status) return;
+            state.poll.answers[me] = status;
+            state.poll.whatsappDirty = true;
+            syncPollToTable();
+            saveState();
+        };
+        window.adminActivatePoll = function() {
+            if (currentUser?.role !== 'admin') return;
+            const hasBuyIns = (state.livePlayers || []).some(p => (p.buyIns || []).length > 0);
+            if (hasBuyIns && !confirm('בשולחן הנוכחי יש רכישות. הפעלת סקר חדש תנעל רכישות לשחקנים. להמשיך?')) return;
+            state.poll = { date: nextPollThursday(), active: true, answers: {}, hostChoice: '', whatsappDirty: true };
+            state.gameDate = state.poll.date;
+            state.purchasesOpen = false;
+            saveState();
+            showToast('הסקר הופעל, הרכישות נעולות עד שתפתח אותן');
+        };
+        window.adminClosePoll = function() {
+            if (currentUser?.role !== 'admin' || !state.poll) return;
+            state.poll.active = false;
+            state.poll.whatsappDirty = true;
+            saveState();
+        };
+        window.adminChooseHost = function(name) {
+            if (currentUser?.role !== 'admin' || !state.poll) return;
+            state.poll.hostChoice = name;
+            state.poll.hostChoiceManual = true;
+            state.hostName = name;
+            state.poll.whatsappDirty = true;
+            saveState();
+        };
+        window.adminTogglePurchases = function() {
+            if (currentUser?.role !== 'admin') return;
+            state.purchasesOpen = !state.purchasesOpen;
+            saveState();
+            showToast(state.purchasesOpen ? 'הרכישות פתוחות' : 'הרכישות נעולות');
+        };
+        window.adminSendPollWhatsApp = function() {
+            if (currentUser?.role !== 'admin' || !state.poll || !state.poll.whatsappDirty) return;
+            const lists = pollLists();
+            const fmt = a => a.length ? a.join(', ') : '—';
+            let hostLine;
+            if (lists.host.length === 0) hostLine = '🏠 טרם הוצע אירוח, מי מוכן לארח?';
+            else if (lists.host.length === 1) hostLine = '🏠 המארח: ' + lists.host[0];
+            else hostLine = '🏠 הצעות אירוח: ' + fmt(lists.host) + (state.poll.hostChoice ? ('. המארח שנבחר: ' + state.poll.hostChoice) : '. המנהל יבחר מארח');
+            let text = '🃏 *מי בפנים ביום חמישי?*\n\n';
+            text += '✅ בפנים (' + lists.inn.length + '): ' + fmt(lists.inn) + '\n';
+            text += '🤔 אולי (' + lists.maybe.length + '): ' + fmt(lists.maybe) + '\n';
+            text += '❌ לא מגיע (' + lists.out.length + '): ' + fmt(lists.out) + '\n';
+            if (lists.noAnswer.length) text += '⏳ טרם ענו (' + lists.noAnswer.length + '): ' + fmt(lists.noAnswer) + '\n';
+            text += hostLine + '\n\n';
+            text += '⏰ הסקר נסגר ביום חמישי ב־12:00 בצהריים\n';
+            text += 'להצבעה או שינוי תשובה באפליקציה:\nhttps://eyalco555.github.io/POKER-NIGHT-GOOGLE/';
+            state.poll.whatsappDirty = false;
+            saveState();
+            window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+        };
+        function renderPoll(isAdmin) {
+            const el = document.getElementById('poll-card');
+            if (!el) return;
+            if (!state.poll) {
+                el.innerHTML = isAdmin ? `
+                    <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-black text-sky-300">📋 סקר שבועי</span>
+                        <button onclick="adminActivatePoll()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3.5 py-2 rounded-xl text-xs transition-all">📋 הפעל סקר ליום חמישי</button>
+                    </div>` : '';
+                return;
+            }
+            const lists = pollLists();
+            const open = pollIsOpen();
+            const me = getLoggedInPlayerName();
+            const myAnswer = me && state.poll.answers ? state.poll.answers[me] : '';
+            const dateLabel = state.poll.date ? state.poll.date.split('-').reverse().slice(0, 2).join('/') : '';
+            const fmt = a => a.length ? a.join(', ') : '—';
+            let hostLine;
+            if (lists.host.length === 0) hostLine = '🏠 טרם הוצע אירוח';
+            else if (lists.host.length === 1) hostLine = '🏠 המארח: ' + lists.host[0];
+            else hostLine = '🏠 הצעות אירוח: ' + fmt(lists.host) + (state.poll.hostChoice ? (' • נבחר: ' + state.poll.hostChoice) : ' • המנהל יבחר');
+            const btn = (status, label) => `<button onclick="setPollAnswer('${status}')" ${open && me ? '' : 'disabled'} class="px-3 py-2 rounded-xl text-xs font-black border transition-all ${myAnswer === status ? 'bg-emerald-600 border-emerald-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-200'} ${open && me ? '' : 'opacity-50'}">${label}</button>`;
+            el.innerHTML = `
+                <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-sm font-black text-sky-300">📋 מי בפנים ביום חמישי ${dateLabel}?</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg border ${open ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-rose-500/15 border-rose-500/40 text-rose-300'}">${open ? 'נסגר בחמישי 12:00' : 'הסקר סגור'}</span>
+                    </div>
+                    ${me ? `<div class="grid grid-cols-2 gap-2">${btn('in', '✅ אני בפנים')}${btn('maybe', '🤔 אולי')}${btn('out', '❌ לא מגיע')}${btn('host', '🏠 אני מוכן לארח')}</div>` : ''}
+                    <div class="text-xs space-y-1 text-slate-200">
+                        <div>✅ <b>בפנים (${lists.inn.length}):</b> ${fmt(lists.inn)}</div>
+                        <div>🤔 <b>אולי (${lists.maybe.length}):</b> ${fmt(lists.maybe)}</div>
+                        <div>❌ <b>לא מגיע (${lists.out.length}):</b> ${fmt(lists.out)}</div>
+                        ${lists.noAnswer.length ? `<div>⏳ <b>טרם ענו (${lists.noAnswer.length}):</b> ${fmt(lists.noAnswer)}</div>` : ''}
+                        <div class="font-black text-amber-300">${hostLine}</div>
+                        <div class="text-[11px] ${state.purchasesOpen ? 'text-emerald-300' : 'text-rose-300'} font-bold">${state.purchasesOpen ? '🎲 הרכישות פתוחות' : '🔒 הרכישות נעולות עד שהמנהל יפתח אותן'}</div>
+                    </div>
+                    ${isAdmin ? `
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+                        ${open ? `<button onclick="adminClosePoll()" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50 font-bold px-3 py-2 rounded-xl text-xs">⏹ סגור סקר עכשיו</button>` : `<button onclick="adminActivatePoll()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-3 py-2 rounded-xl text-xs">📋 הפעל סקר חדש</button>`}
+                        <button onclick="adminSendPollWhatsApp()" ${state.poll.whatsappDirty ? '' : 'disabled'} class="bg-emerald-900/50 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/30 font-bold px-3 py-2 rounded-xl text-xs ${state.poll.whatsappDirty ? '' : 'opacity-40'}">💬 שלח עדכון לוואטסאפ</button>
+                        <button onclick="adminTogglePurchases()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-3 py-2 rounded-xl text-xs">${state.purchasesOpen ? '🔒 נעל רכישות' : '🔓 פתח רכישות'}</button>
+                    </div>
+                    ${lists.host.length > 1 ? `<div class="flex flex-wrap items-center gap-2"><span class="text-[11px] font-bold text-amber-300">בחירת מארח:</span>${lists.host.map(n => `<button onclick="adminChooseHost('${n}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${state.poll.hostChoice === n ? 'bg-amber-500/30 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-300'}">🏠 ${n}</button>`).join('')}</div>` : ''}
+                    <div class="text-[11px] text-slate-500">${state.poll.whatsappDirty ? 'יש שינוי סטטוס מאז השליחה האחרונה לוואטסאפ' : 'אין שינוי מאז השליחה האחרונה לוואטסאפ'}</div>` : ''}
+                </div>`;
+        }
+
         function renderAll() {
             const isAdmin = currentUser?.role === 'admin';
             const dateInput = document.getElementById('live-game-date');
@@ -1177,6 +1359,7 @@
             if (playersCountEl) playersCountEl.textContent = (state.livePlayers || []).length;
             const hostDisplayEl = document.getElementById('live-host-display');
             if (hostDisplayEl) hostDisplayEl.textContent = state.hostName ? state.hostName : 'טרם נקבע';
+            renderPoll(isAdmin);
 
             // טיפול אוטומטי בחלונית סגירת משחק הקאש השיתופית לכל השחקנים
             const isClosingActive = !!(state.closingSession && state.closingSession.active && (state.livePlayers || []).length > 0);
@@ -1361,7 +1544,7 @@
                     const isHost = p.name === state.hostName;
                     const isPaidHost = p.paidHost !== false && !isHost;
                     const isSelf = loggedInPlayerName === p.name;
-                    const canEdit = isAdmin || isSelf;
+                    const canEdit = isAdmin || (isSelf && state.purchasesOpen !== false);
                     const canUndo = (isAdmin || isSelf) && buyIns.length > 0;
                     const rankBadge = getLast5RankBadgeInfo(p.name, last5Rows);
                     const isCaptionOpen = isSelf || !!expandedRankBadges[p.name];
@@ -1412,7 +1595,7 @@
                                     <button onclick="addBuyIn('${p.name}', 50)" class="poker-chip chip-50">50</button>
                                     <button onclick="addBuyIn('${p.name}', 100)" class="poker-chip chip-100">100</button>
                                 </div>
-                            ` : '<div class="text-[11px] text-slate-500 text-center py-1">🔒 צפייה בלבד</div>'}
+                            ` : `<div class="text-[11px] text-slate-500 text-center py-1">${isSelf && state.purchasesOpen === false ? '🔒 הרכישות נעולות עד שהמנהל יפתח אותן' : '🔒 צפייה בלבד'}</div>`}
 
                             <div class="bg-slate-950/70 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-1.5">
                                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1558,6 +1741,10 @@
         };
 
         window.addBuyIn = function(playerName, amount) {
+            if (state.purchasesOpen === false && currentUser?.role !== 'admin') {
+                showToast('הרכישות נעולות עד שהמנהל יפתח אותן', true);
+                return;
+            }
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p) return;
             const prevSum = (p.buyIns || []).reduce((s, b) => s + Number(b.amount || 0), 0);
@@ -1687,6 +1874,7 @@
         document.getElementById('host-select').addEventListener('change', (e) => {
             if (currentUser?.role !== 'admin') return;
             state.hostName = e.target.value;
+            if (state.poll) { state.poll.hostChoice = e.target.value; state.poll.hostChoiceManual = true; state.poll.whatsappDirty = true; }
             saveState();
         });
 
