@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v3.3)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v3.3.1)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.3</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.3.1</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -115,7 +115,7 @@
                 </div>
             </div>
 
-            <!-- כרטיס סקר שבועי (v3.3) -->
+            <!-- כרטיס סקר שבועי (v3.3.1) -->
             <div id="poll-card"></div>
 
             <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
@@ -160,7 +160,7 @@
                     <div id="admin-pins-list" class="hidden space-y-1.5 pt-1"></div>
                 </div>
 
-                <!-- ניהול מכשירים מאושרים (v3.3) -->
+                <!-- ניהול מכשירים מאושרים (v3.3.1) -->
                 <div class="pt-2 border-t border-slate-800 space-y-2">
                     <button type="button" id="btn-toggle-devices-panel" class="w-full flex items-center justify-between text-[11px] font-bold text-sky-300 hover:text-sky-200 bg-slate-800/70 border border-slate-700/80 px-3 py-2 rounded-xl transition-all">
                         <span>📱 אישור מכשירים <span id="devices-pending-badge" class="hidden bg-rose-600 text-white px-1.5 py-0.5 rounded-full text-[10px] font-black"></span></span>
@@ -376,14 +376,14 @@
     <!-- הודעת טוסט מותאמת -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
-    <!-- מסך אישור מכשיר (v3.3): מוצג עד שהמכשיר מאושר בידי מנהל השולחן -->
+    <!-- מסך אישור מכשיר (v3.3.1): מוצג עד שהמכשיר מאושר בידי מנהל השולחן -->
     <div id="device-gate-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-slate-900 border border-sky-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 my-auto">
             <div class="text-center space-y-1">
                 <div class="text-3xl">📱</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">אישור מכשיר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3.1</span>
                 </div>
                 <p class="text-xs text-slate-400">אישור חד־פעמי של המכשיר בידי מנהל השולחן. בלי חשבון אישי, בלי אימייל ובלי סיסמה חדשה.</p>
             </div>
@@ -445,7 +445,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3.1</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -496,7 +496,7 @@
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyCz3vLnpKkngvBbGwYe_7i3fjUenNdeal4",
+            apiKey: "AIzaSyCz3vLnpKKngvBbGwYe_7i3fjUenNdeal4",
             authDomain: "poker-night-108a0.firebaseapp.com",
             databaseURL: "https://poker-night-108a0-default-rtdb.europe-west1.firebasedatabase.app",
             projectId: "poker-night-108a0",
@@ -518,7 +518,7 @@
             console.warn('Firebase fallback:', err);
         }
 
-        // ===== אישור מכשירים (v3.3) =====
+        // ===== אישור מכשירים (v3.3.1) =====
         // כל מכשיר מקבל זהות Firebase אנונימית ברקע (בלי חשבון אישי).
         // רק מכשיר שמנהל השולחן אישר (רשומה ב-members) קורא/כותב את מצב הליגה.
         let currentUid = null;
@@ -1285,7 +1285,7 @@
         };
 
 
-        // ===== סקר שבועי (v3.3) =====
+        // ===== סקר שבועי (v3.3.1) =====
         function pollCloseTime(poll) {
             if (!poll || !poll.date) return null;
             return new Date(poll.date + 'T12:00:00');
@@ -2176,7 +2176,7 @@
         });
 
 
-        // ===== לוגיקת אישור מכשירים (v3.3) =====
+        // ===== לוגיקת אישור מכשירים (v3.3.1) =====
         function escapeHtml(s) {
             return String(s == null ? '' : s)
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -2299,7 +2299,7 @@
 
         // הפעלת מנהל ראשון: רק כשעוד אין שום מכשיר מנהל מאושר,
         // ורק עם קוד מנהל השולחן הקיים. אחרי סגירת החוקים, שחזור מנהל
-        // שאבד נעשה ידנית בקונסולת Firebase (מתועד בהוראות v3.3).
+        // שאבד נעשה ידנית בקונסולת Firebase (מתועד בהוראות v3.3.1).
         window.bootstrapAdminDevice = async function() {
             if (!db || !currentUid) return showToast('עדיין מתחבר — נסה שוב בעוד רגע', true);
             const pin = (document.getElementById('gate-admin-pin')?.value || '').trim();
