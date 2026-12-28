@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v3.2)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v3.3)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -52,7 +52,7 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.2</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.3</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
@@ -115,7 +115,7 @@
                 </div>
             </div>
 
-            <!-- כרטיס סקר שבועי (v3.2) -->
+            <!-- כרטיס סקר שבועי (v3.3) -->
             <div id="poll-card"></div>
 
             <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
@@ -158,6 +158,15 @@
                         <span id="pins-panel-arrow">▼</span>
                     </button>
                     <div id="admin-pins-list" class="hidden space-y-1.5 pt-1"></div>
+                </div>
+
+                <!-- ניהול מכשירים מאושרים (v3.3) -->
+                <div class="pt-2 border-t border-slate-800 space-y-2">
+                    <button type="button" id="btn-toggle-devices-panel" class="w-full flex items-center justify-between text-[11px] font-bold text-sky-300 hover:text-sky-200 bg-slate-800/70 border border-slate-700/80 px-3 py-2 rounded-xl transition-all">
+                        <span>📱 אישור מכשירים <span id="devices-pending-badge" class="hidden bg-rose-600 text-white px-1.5 py-0.5 rounded-full text-[10px] font-black"></span></span>
+                        <span id="devices-panel-arrow">▼</span>
+                    </button>
+                    <div id="admin-devices-list" class="hidden space-y-2 pt-1"></div>
                 </div>
 
                 <!-- בחירת מארח וסגירת ערב -->
@@ -367,6 +376,68 @@
     <!-- הודעת טוסט מותאמת -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
+    <!-- מסך אישור מכשיר (v3.3): מוצג עד שהמכשיר מאושר בידי מנהל השולחן -->
+    <div id="device-gate-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-sky-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 my-auto">
+            <div class="text-center space-y-1">
+                <div class="text-3xl">📱</div>
+                <div class="flex items-center justify-center gap-2">
+                    <h2 class="text-lg font-black text-white">אישור מכשיר</h2>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3</span>
+                </div>
+                <p class="text-xs text-slate-400">אישור חד־פעמי של המכשיר בידי מנהל השולחן. בלי חשבון אישי, בלי אימייל ובלי סיסמה חדשה.</p>
+            </div>
+
+            <div id="gate-loading" class="space-y-3 text-center">
+                <p class="text-sm font-bold text-sky-300">מתחבר ובודק את המכשיר…</p>
+                <p class="text-[11px] text-slate-400">אם המסך נשאר כך, בדוק חיבור לאינטרנט ורענן. חשוב לפתוח מהאייקון המותקן במסך הבית, לא מהדפדפן.</p>
+                <button type="button" onclick="location.reload()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-2 rounded-xl text-xs border border-slate-700 transition-all">🔄 רענן</button>
+            </div>
+
+            <div id="gate-error-box" class="hidden space-y-3">
+                <div id="gate-error-text" class="bg-rose-500/15 border border-rose-500/50 rounded-xl px-3 py-2.5 text-xs text-rose-200 font-bold text-center"></div>
+                <button type="button" onclick="location.reload()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 rounded-xl text-sm transition-all">🔄 נסה שוב</button>
+            </div>
+
+            <div id="gate-request-box" class="hidden space-y-3">
+                <div>
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">מי אתה?</label>
+                    <select id="gate-player-select" onchange="updateGateNameMode()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"></select>
+                </div>
+                <div id="gate-custom-name-box" class="hidden">
+                    <label class="block text-xs text-slate-400 font-semibold mb-1">שם מלא (כפי שמנהל השולחן מכיר)</label>
+                    <input type="text" id="gate-custom-name" maxlength="40" placeholder="הקלד את שמך" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500">
+                </div>
+                <p id="gate-names-note" class="hidden text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-center font-bold">רשימת השמות עדיין לא פורסמה. הקלד את שמך, או המתן שמנהל השולחן יפתח קודם את האפליקציה במכשיר שלו.</p>
+                <button type="button" id="btn-gate-send" onclick="sendAccessRequest()" class="w-full bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg cursor-pointer">שלח בקשת אישור למנהל השולחן</button>
+                <details class="bg-slate-800/60 border border-slate-700/80 rounded-xl px-3 py-2">
+                    <summary class="text-[11px] font-bold text-amber-300 cursor-pointer">👑 זה המכשיר של מנהל השולחן?</summary>
+                    <div class="space-y-2 pt-2">
+                        <p class="text-[11px] text-slate-400">הפעלה ראשונה בלבד, לפני שאושר מנהל כלשהו: הזן את קוד מנהל השולחן הקיים כדי לאשר את המכשיר הזה כמנהל. הכניסה כשחקן אייל נשארת נפרדת, כרגיל.</p>
+                        <input type="password" id="gate-admin-pin" maxlength="6" inputmode="numeric" placeholder="קוד מנהל השולחן" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-base tracking-widest font-black text-white focus:outline-none focus:border-amber-500">
+                        <button type="button" onclick="bootstrapAdminDevice()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition-all">אשר את המכשיר הזה כמנהל</button>
+                    </div>
+                </details>
+            </div>
+
+            <div id="gate-waiting-box" class="hidden space-y-3 text-center">
+                <div class="text-4xl">⏳</div>
+                <p class="text-sm font-bold text-white">הבקשה נשלחה עבור <span id="gate-waiting-name" class="text-sky-300"></span></p>
+                <p class="text-xs text-slate-400">ממתין לאישור מנהל השולחן. המסך יתעדכן מעצמו ברגע שהמכשיר יאושר — אין צורך לרענן. בינתיים אפשר לסגור את האפליקציה.</p>
+                <button type="button" onclick="cancelAccessRequest()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-4 py-2 rounded-xl text-xs border border-slate-700 transition-all">בטל בקשה / בחר שם אחר</button>
+            </div>
+
+            <div id="gate-rejected-box" class="hidden space-y-3 text-center">
+                <div class="text-4xl">🚫</div>
+                <p class="text-sm font-bold text-rose-300">הבקשה נדחתה בידי מנהל השולחן</p>
+                <p class="text-xs text-slate-400">אם זו טעות, דבר עם מנהל השולחן ושלח בקשה חדשה.</p>
+                <button type="button" onclick="cancelAccessRequest()" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-4 py-2.5 rounded-xl text-xs transition-all">שלח בקשה חדשה</button>
+            </div>
+
+            <p id="gate-device-id" class="hidden text-center text-[10px] text-slate-500"></p>
+        </div>
+    </div>
+
     <!-- מסך כניסה והזדהות -->
     <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -374,7 +445,7 @@
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.2</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -421,7 +492,8 @@
     </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+        import { getDatabase, ref, set, get, update, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCz3vLnpKkngvBbGwYe_7i3fjUenNdeal4",
@@ -435,14 +507,34 @@
         };
 
         let db = null;
+        let auth = null;
         let stateRef = null;
         try {
             const app = initializeApp(firebaseConfig);
             db = getDatabase(app);
+            auth = getAuth(app);
             stateRef = ref(db, 'pokerLeagueState');
         } catch (err) {
             console.warn('Firebase fallback:', err);
         }
+
+        // ===== אישור מכשירים (v3.3) =====
+        // כל מכשיר מקבל זהות Firebase אנונימית ברקע (בלי חשבון אישי).
+        // רק מכשיר שמנהל השולחן אישר (רשומה ב-members) קורא/כותב את מצב הליגה.
+        let currentUid = null;
+        let deviceMember = null;        // רשומת members/<uid> של המכשיר הזה
+        let deviceApproved = false;
+        let ownAccessRequest = null;    // רשומת accessRequests/<uid> של המכשיר הזה
+        let publicPlayerNames = [];     // שמות בלבד מ-savedPlayers, למסך בקשת הגישה
+        let allAccessRequests = {};     // למנהל בלבד
+        let allMembers = {};            // למנהל בלבד
+        let cloudStateLoaded = false;   // מצב הליגה נטען מהענן לפחות פעם אחת
+        let membersLoaded = false;
+        let stateListenerStarted = false;
+        let deviceListenersStarted = false;
+        let adminDeviceListenersStarted = false;
+        let lastSyncedPublicNames = null;
+        let lastCloudErrorToastAt = 0;
 
         const BLIND_LEVELS = [
             "20 / 40", "50 / 100", "80 / 160",
@@ -637,8 +729,15 @@
             try {
                 localStorage.setItem('pokerLeagueState_v2', JSON.stringify(state));
             } catch (e) {}
-            if (stateRef) {
-                set(stateRef, state).catch(() => {});
+            if (stateRef && deviceApproved) {
+                set(stateRef, state).catch((err) => {
+                    console.warn('Cloud save failed:', err);
+                    if (Date.now() - lastCloudErrorToastAt > 10000) {
+                        lastCloudErrorToastAt = Date.now();
+                        showToast('השמירה לענן נכשלה — בדוק חיבור לאינטרנט. הנתונים נשמרו במכשיר הזה.', true);
+                    }
+                });
+                syncPublicPlayerNames();
             }
             renderAll();
         }
@@ -651,7 +750,9 @@
             }
         } catch (e) {}
 
-        if (stateRef) {
+        function startStateListener() {
+            if (stateListenerStarted || !stateRef) return;
+            stateListenerStarted = true;
             onValue(stateRef, (snap) => {
                 const data = snap.val();
                 if (data) {
@@ -680,7 +781,10 @@
                         userDismissedSharedModal = false;
                     }
 
+                    cloudStateLoaded = true;
                     populateAuthSelect();
+                    syncPublicPlayerNames();
+                    autoRevokeRemovedPlayers();
                     if (isInitialCloudLoad) {
                         if (state.lastAlert && state.lastAlert.id) {
                             lastSeenAlertId = state.lastAlert.id;
@@ -690,6 +794,13 @@
                         triggerMilestoneAnnouncement(state.lastAlert);
                     }
                     renderAll();
+                }
+            }, (err) => {
+                console.warn('League state read failed:', err);
+                if (err && err.code === 'PERMISSION_DENIED') {
+                    showGateError('המכשיר מסומן כמאושר, אבל מסד הנתונים דחה את הגישה. פנה למנהל השולחן לבדיקת האישור והחוקים.');
+                } else {
+                    showToast('החיבור למסד הנתונים נכשל — בדוק אינטרנט ורענן.', true);
                 }
             });
         }
@@ -754,7 +865,7 @@
             try {
                 localStorage.setItem('pokerLeagueState_v2', JSON.stringify(state));
             } catch (e) {}
-            if (stateRef) {
+            if (stateRef && deviceApproved) {
                 set(stateRef, state).catch(() => {});
             }
             updateCloseBalance();
@@ -1174,7 +1285,7 @@
         };
 
 
-        // ===== סקר שבועי (v3.2) =====
+        // ===== סקר שבועי (v3.3) =====
         function pollCloseTime(poll) {
             if (!poll || !poll.date) return null;
             return new Date(poll.date + 'T12:00:00');
@@ -1970,6 +2081,15 @@
             playCoinSound(true);
         });
 
+        document.getElementById('btn-toggle-devices-panel').addEventListener('click', () => {
+            const listEl = document.getElementById('admin-devices-list');
+            const arrowEl = document.getElementById('devices-panel-arrow');
+            const isHidden = listEl.classList.contains('hidden');
+            listEl.classList.toggle('hidden', !isHidden);
+            if (arrowEl) arrowEl.textContent = isHidden ? '▲' : '▼';
+            if (isHidden) renderDeviceAdmin();
+        });
+
         document.getElementById('btn-toggle-pins-panel').addEventListener('click', () => {
             const listEl = document.getElementById('admin-pins-list');
             const arrowEl = document.getElementById('pins-panel-arrow');
@@ -2055,6 +2175,393 @@
             showToast('השולחן אופס');
         });
 
+
+        // ===== לוגיקת אישור מכשירים (v3.3) =====
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function getDeviceInfo() {
+            const ua = navigator.userAgent || '';
+            let device = 'מכשיר לא ידוע';
+            if (/iPhone/i.test(ua)) device = 'iPhone';
+            else if (/iPad/i.test(ua)) device = 'iPad';
+            else if (/Android/i.test(ua)) device = 'Android';
+            else if (/Windows/i.test(ua)) device = 'Windows';
+            else if (/Macintosh|Mac OS/i.test(ua)) device = 'Mac';
+            else if (/Linux/i.test(ua)) device = 'Linux';
+            let browser = '';
+            if (/Edg\//i.test(ua)) browser = 'Edge';
+            else if (/CriOS|Chrome/i.test(ua)) browser = 'Chrome';
+            else if (/FxiOS|Firefox/i.test(ua)) browser = 'Firefox';
+            else if (/Safari/i.test(ua)) browser = 'Safari';
+            const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            return [device, browser, standalone ? 'אפליקציה מותקנת' : 'דפדפן'].filter(Boolean).join(' • ');
+        }
+
+        function savedPlayerNames() {
+            return (state.savedPlayers || [])
+                .map(p => (typeof p === 'string' ? p : p && p.name))
+                .filter(Boolean);
+        }
+
+        function isDeviceAdmin() {
+            return !!(deviceMember && deviceMember.approved === true && deviceMember.role === 'admin');
+        }
+
+        function showGateSection(id) {
+            ['gate-loading', 'gate-error-box', 'gate-request-box', 'gate-waiting-box', 'gate-rejected-box']
+                .forEach(s => document.getElementById(s)?.classList.toggle('hidden', s !== id));
+            const idEl = document.getElementById('gate-device-id');
+            if (idEl && currentUid) {
+                idEl.textContent = 'מזהה מכשיר: …' + currentUid.slice(-6);
+                idEl.classList.remove('hidden');
+            }
+        }
+
+        function showGateError(msg) {
+            document.getElementById('device-gate-modal')?.classList.remove('hidden');
+            const el = document.getElementById('gate-error-text');
+            if (el) el.textContent = msg;
+            showGateSection('gate-error-box');
+        }
+
+        function renderGate() {
+            const modal = document.getElementById('device-gate-modal');
+            if (!modal) return;
+            if (deviceApproved) {
+                modal.classList.add('hidden');
+                return;
+            }
+            modal.classList.remove('hidden');
+            if (!currentUid) { showGateSection('gate-loading'); return; }
+            if (ownAccessRequest && ownAccessRequest.status === 'pending') {
+                const nameEl = document.getElementById('gate-waiting-name');
+                if (nameEl) nameEl.textContent = ownAccessRequest.playerName || '';
+                showGateSection('gate-waiting-box');
+            } else if (ownAccessRequest && ownAccessRequest.status === 'rejected') {
+                showGateSection('gate-rejected-box');
+            } else {
+                populateGateSelect();
+                showGateSection('gate-request-box');
+            }
+        }
+
+        function populateGateSelect() {
+            const sel = document.getElementById('gate-player-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const names = publicPlayerNames || [];
+            sel.innerHTML = names.map(n =>
+                `<option value="${escapeHtml(n)}" ${prev === n ? 'selected' : ''}>🎲 ${escapeHtml(n)}</option>`
+            ).join('') + `<option value="__CUSTOM__" ${prev === '__CUSTOM__' || names.length === 0 ? 'selected' : ''}>✏️ שם אחר / שחקן חדש</option>`;
+            const note = document.getElementById('gate-names-note');
+            if (note) note.classList.toggle('hidden', names.length > 0);
+            updateGateNameMode();
+        }
+
+        window.updateGateNameMode = function() {
+            const sel = document.getElementById('gate-player-select');
+            const box = document.getElementById('gate-custom-name-box');
+            if (sel && box) box.classList.toggle('hidden', sel.value !== '__CUSTOM__');
+        };
+
+        window.sendAccessRequest = async function() {
+            if (!db || !currentUid) return showToast('עדיין מתחבר — נסה שוב בעוד רגע', true);
+            const sel = document.getElementById('gate-player-select');
+            let name = sel ? sel.value : '';
+            if (name === '__CUSTOM__') {
+                name = (document.getElementById('gate-custom-name')?.value || '').trim();
+            }
+            if (!name || name.length > 40) return showToast('בחר או הקלד שם תקין', true);
+            try {
+                await set(ref(db, 'accessRequests/' + currentUid), {
+                    playerName: name,
+                    deviceInfo: getDeviceInfo(),
+                    requestedAt: Date.now(),
+                    status: 'pending'
+                });
+                showToast('הבקשה נשלחה למנהל השולחן');
+            } catch (err) {
+                console.warn('Access request failed:', err);
+                showGateError('שליחת הבקשה נכשלה. בדוק חיבור לאינטרנט ונסה שוב.');
+            }
+        };
+
+        window.cancelAccessRequest = async function() {
+            if (!db || !currentUid) return;
+            try { await remove(ref(db, 'accessRequests/' + currentUid)); } catch (e) {}
+            ownAccessRequest = null;
+            renderGate();
+        };
+
+        // הפעלת מנהל ראשון: רק כשעוד אין שום מכשיר מנהל מאושר,
+        // ורק עם קוד מנהל השולחן הקיים. אחרי סגירת החוקים, שחזור מנהל
+        // שאבד נעשה ידנית בקונסולת Firebase (מתועד בהוראות v3.3).
+        window.bootstrapAdminDevice = async function() {
+            if (!db || !currentUid) return showToast('עדיין מתחבר — נסה שוב בעוד רגע', true);
+            const pin = (document.getElementById('gate-admin-pin')?.value || '').trim();
+            if (!pin) return showToast('הזן את קוד מנהל השולחן', true);
+            try {
+                const membersSnap = await get(ref(db, 'members'));
+                const existing = membersSnap.val() || {};
+                const hasAdmin = Object.values(existing).some(m => m && m.approved === true && m.role === 'admin');
+                if (hasAdmin) {
+                    return showToast('כבר קיים מכשיר מנהל מאושר. שלח בקשת אישור רגילה ואשר אותה ממכשיר המנהל.', true);
+                }
+                const stateSnap = await get(stateRef);
+                const cloud = stateSnap.val() || {};
+                const expected = cloud.adminPin ? String(cloud.adminPin).trim() : '';
+                if (!expected) {
+                    return showToast('לא מוגדר קוד מנהל שמור. קבע קוד מנהל בגרסה הנוכחית לפני ההפעלה.', true);
+                }
+                if (pin !== expected) return showToast('קוד מנהל שגוי', true);
+                await set(ref(db, 'members/' + currentUid), {
+                    approved: true,
+                    role: 'admin',
+                    playerName: 'אייל',
+                    deviceInfo: getDeviceInfo(),
+                    approvedAt: Date.now(),
+                    bootstrapped: true
+                });
+                try { await remove(ref(db, 'accessRequests/' + currentUid)); } catch (e) {}
+                showToast('המכשיר אושר כמנהל השולחן 👑');
+            } catch (err) {
+                console.warn('Admin bootstrap failed:', err);
+                if (err && err.code === 'PERMISSION_DENIED') {
+                    showGateError('ההפעלה הראשונה נדחתה בידי מסד הנתונים. אם החוקים כבר נסגרו, יש לאשר את המכשיר ידנית בקונסולת Firebase לפי ההוראות.');
+                } else {
+                    showGateError('ההפעלה נכשלה. בדוק חיבור לאינטרנט ונסה שוב.');
+                }
+            }
+        };
+
+        // רשימת שמות בלבד (בלי קודים ובלי סכומים) למסך בקשת הגישה.
+        // נכתבת בידי מכשיר מאושר, ורק אחרי שמצב הליגה נטען מהענן,
+        // כדי שרשימת ברירת המחדל המקומית לא תדרוס את הרשימה האמיתית.
+        function syncPublicPlayerNames() {
+            if (!db || !deviceApproved || !cloudStateLoaded) return;
+            const names = savedPlayerNames();
+            const key = JSON.stringify(names);
+            if (key === lastSyncedPublicNames) return;
+            lastSyncedPublicNames = key;
+            set(ref(db, 'publicPlayerNames'), { names, updatedAt: Date.now() })
+                .catch(err => console.warn('Public names sync failed:', err));
+        }
+
+        // שחקן שהוסר מרשימת השחקנים השמורים מאבד את אישור המכשירים שלו.
+        // רץ רק במכשיר מנהל, ורק אחרי שגם מצב הליגה וגם רשימת החברים נטענו.
+        function autoRevokeRemovedPlayers() {
+            if (!db || !isDeviceAdmin() || !cloudStateLoaded || !membersLoaded) return;
+            const names = savedPlayerNames();
+            Object.entries(allMembers || {}).forEach(([uid, m]) => {
+                if (m && m.role !== 'admin' && m.playerName && !names.includes(m.playerName)) {
+                    remove(ref(db, 'members/' + uid))
+                        .then(() => showToast(`אישור המכשיר של ${m.playerName} בוטל (הוסר מרשימת השחקנים)`))
+                        .catch(err => console.warn('Auto-revoke failed:', err));
+                }
+            });
+        }
+
+        function formatDeviceDate(ts) {
+            if (!ts) return '';
+            try {
+                return new Date(ts).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+            } catch (e) { return ''; }
+        }
+
+        function renderDeviceAdmin() {
+            const badge = document.getElementById('devices-pending-badge');
+            const pending = Object.entries(allAccessRequests || {})
+                .filter(([, r]) => r && r.status === 'pending')
+                .sort((a, b) => (a[1].requestedAt || 0) - (b[1].requestedAt || 0));
+            if (badge) {
+                badge.textContent = pending.length ? String(pending.length) : '';
+                badge.classList.toggle('hidden', pending.length === 0);
+            }
+            const el = document.getElementById('admin-devices-list');
+            if (!el || !isDeviceAdmin()) return;
+
+            const pendingHtml = pending.length === 0
+                ? '<div class="text-[11px] text-slate-500 text-center py-1">אין בקשות ממתינות</div>'
+                : pending.map(([uid, r]) => `
+                    <div class="bg-sky-500/10 border border-sky-500/40 px-2.5 py-2 rounded-xl text-xs space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-white">📱 ${escapeHtml(r.playerName)}</span>
+                            <span class="text-[10px] text-slate-400">${escapeHtml(formatDeviceDate(r.requestedAt))} • …${escapeHtml(uid.slice(-6))}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400">${escapeHtml(r.deviceInfo || '')}</div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="adminApproveDevice('${uid}', 'player')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2 py-1.5 rounded-lg text-[11px]">✓ אשר מכשיר</button>
+                            <button type="button" onclick="adminApproveDevice('${uid}', 'admin')" class="bg-amber-700 hover:bg-amber-600 text-white font-bold px-2 py-1.5 rounded-lg text-[11px]">👑 אשר כמנהל</button>
+                            <button type="button" onclick="adminRejectDevice('${uid}')" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold px-2 py-1.5 rounded-lg text-[11px]">דחה</button>
+                        </div>
+                    </div>`).join('');
+
+            const members = Object.entries(allMembers || {})
+                .sort((a, b) => String(a[1].playerName || '').localeCompare(String(b[1].playerName || ''), 'he'));
+            const membersHtml = members.length === 0
+                ? '<div class="text-[11px] text-slate-500 text-center py-1">אין מכשירים מאושרים עדיין</div>'
+                : members.map(([uid, m]) => {
+                    const isSelf = uid === currentUid;
+                    return `
+                    <div class="bg-slate-800/80 px-2.5 py-2 rounded-xl text-xs space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-white">${m.role === 'admin' ? '👑' : '🎲'} ${escapeHtml(m.playerName)}${isSelf ? ' <span class="text-[10px] text-sky-300">(המכשיר הזה)</span>' : ''}</span>
+                            <span class="text-[10px] text-slate-400">${m.role === 'admin' ? 'מנהל' : 'שחקן'} • …${escapeHtml(uid.slice(-6))}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400">${escapeHtml(m.deviceInfo || '')}${m.approvedAt ? ' • אושר ' + escapeHtml(formatDeviceDate(m.approvedAt)) : ''}</div>
+                        ${isSelf ? '' : `<div class="flex gap-1.5 pt-0.5">
+                            <button type="button" onclick="adminSetDeviceRole('${uid}', '${m.role === 'admin' ? 'player' : 'admin'}')" class="bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold px-2 py-1 rounded-lg text-[11px]">${m.role === 'admin' ? 'הפוך לשחקן' : 'הפוך למנהל'}</button>
+                            <button type="button" onclick="adminRevokeDevice('${uid}')" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold px-2 py-1 rounded-lg text-[11px]">בטל אישור</button>
+                        </div>`}
+                    </div>`;
+                }).join('');
+
+            el.innerHTML = `
+                <div class="text-[11px] font-black text-sky-300">בקשות ממתינות (${pending.length})</div>
+                ${pendingHtml}
+                <div class="text-[11px] font-black text-slate-300 pt-1">מכשירים מאושרים (${members.length})</div>
+                ${membersHtml}
+                <p class="text-[10px] text-slate-500">אפשר לאשר יותר ממכשיר אחד לאותו שחקן. ביטול אישור חוסם את המכשיר מיד, בלי למחוק נתוני ליגה.</p>`;
+        }
+
+        window.adminApproveDevice = async function(uid, role) {
+            if (!isDeviceAdmin()) return;
+            const req = (allAccessRequests || {})[uid];
+            if (!req) return showToast('הבקשה כבר לא קיימת', true);
+            if (role === 'admin' && !confirm(`לאשר את המכשיר של ${req.playerName} כמנהל? מכשיר מנהל יכול לאשר ולבטל מכשירים של אחרים.`)) return;
+            try {
+                await set(ref(db, 'members/' + uid), {
+                    approved: true,
+                    role: role === 'admin' ? 'admin' : 'player',
+                    playerName: req.playerName,
+                    deviceInfo: req.deviceInfo || '',
+                    approvedAt: Date.now()
+                });
+                await remove(ref(db, 'accessRequests/' + uid));
+                showToast(`המכשיר של ${req.playerName} אושר ✓`);
+            } catch (err) {
+                console.warn('Approve failed:', err);
+                showToast('האישור נכשל — בדוק חיבור ונסה שוב', true);
+            }
+        };
+
+        window.adminRejectDevice = async function(uid) {
+            if (!isDeviceAdmin()) return;
+            const req = (allAccessRequests || {})[uid];
+            if (!req) return;
+            if (!confirm(`לדחות את בקשת המכשיר של ${req.playerName}?`)) return;
+            try {
+                await update(ref(db, 'accessRequests/' + uid), { status: 'rejected', rejectedAt: Date.now() });
+                showToast('הבקשה נדחתה');
+            } catch (err) {
+                showToast('הדחייה נכשלה — בדוק חיבור ונסה שוב', true);
+            }
+        };
+
+        window.adminRevokeDevice = async function(uid) {
+            if (!isDeviceAdmin() || uid === currentUid) return;
+            const m = (allMembers || {})[uid];
+            if (!m) return;
+            if (!confirm(`לבטל את אישור המכשיר של ${m.playerName}? המכשיר ייחסם מיד ויצטרך אישור חדש.`)) return;
+            try {
+                await remove(ref(db, 'members/' + uid));
+                showToast(`אישור המכשיר של ${m.playerName} בוטל`);
+            } catch (err) {
+                showToast('הביטול נכשל — בדוק חיבור ונסה שוב', true);
+            }
+        };
+
+        window.adminSetDeviceRole = async function(uid, role) {
+            if (!isDeviceAdmin() || uid === currentUid) return;
+            const m = (allMembers || {})[uid];
+            if (!m) return;
+            if (!confirm(role === 'admin'
+                ? `להפוך את המכשיר של ${m.playerName} למנהל?`
+                : `להפוך את המכשיר של ${m.playerName} לשחקן רגיל?`)) return;
+            try {
+                await update(ref(db, 'members/' + uid), { role });
+                showToast('תפקיד המכשיר עודכן');
+            } catch (err) {
+                showToast('העדכון נכשל — בדוק חיבור ונסה שוב', true);
+            }
+        };
+
+        function startAdminDeviceListeners() {
+            if (adminDeviceListenersStarted || !db) return;
+            adminDeviceListenersStarted = true;
+            onValue(ref(db, 'accessRequests'), (snap) => {
+                allAccessRequests = snap.val() || {};
+                renderDeviceAdmin();
+            }, err => console.warn('Access requests read failed:', err));
+            onValue(ref(db, 'members'), (snap) => {
+                allMembers = snap.val() || {};
+                membersLoaded = true;
+                renderDeviceAdmin();
+                autoRevokeRemovedPlayers();
+            }, err => console.warn('Members read failed:', err));
+        }
+
+        function startDeviceListeners() {
+            if (deviceListenersStarted || !db || !currentUid) return;
+            deviceListenersStarted = true;
+            onValue(ref(db, 'publicPlayerNames'), (snap) => {
+                const data = snap.val();
+                const names = data && data.names
+                    ? (Array.isArray(data.names) ? data.names : Object.values(data.names))
+                    : [];
+                publicPlayerNames = names.filter(n => typeof n === 'string' && n);
+                if (!deviceApproved) renderGate();
+            }, err => console.warn('Public names read failed:', err));
+            onValue(ref(db, 'accessRequests/' + currentUid), (snap) => {
+                ownAccessRequest = snap.val();
+                if (!deviceApproved) renderGate();
+            }, err => console.warn('Own request read failed:', err));
+            onValue(ref(db, 'members/' + currentUid), (snap) => {
+                deviceMember = snap.val();
+                deviceApproved = !!(deviceMember && deviceMember.approved === true);
+                if (deviceApproved) {
+                    renderGate();
+                    startStateListener();
+                    if (isDeviceAdmin()) startAdminDeviceListeners();
+                } else {
+                    renderGate();
+                }
+            }, (err) => {
+                console.warn('Device member read failed:', err);
+                showGateError('בדיקת אישור המכשיר נכשלה. בדוק חיבור לאינטרנט ורענן.');
+            });
+        }
+
+        function initDeviceGate() {
+            renderGate();
+            if (!db || !auth) {
+                showGateError('החיבור ל-Firebase לא אותחל. בדוק חיבור לאינטרנט ורענן את האפליקציה.');
+                return;
+            }
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    currentUid = user.uid;
+                    startDeviceListeners();
+                    renderGate();
+                } else {
+                    signInAnonymously(auth).catch((err) => {
+                        console.warn('Anonymous sign-in failed:', err);
+                        if (err && err.code === 'auth/operation-not-allowed') {
+                            showGateError('הזדהות אנונימית עדיין לא הופעלה ב-Firebase. מנהל השולחן צריך להפעיל Anonymous תחת Authentication ← Sign-in method, ואז לרענן.');
+                        } else if (err && (err.code === 'auth/network-request-failed')) {
+                            showGateError('אין חיבור לשרת ההזדהות. בדוק אינטרנט ורענן.');
+                        } else {
+                            showGateError('ההזדהות האנונימית נכשלה. בדוק חיבור לאינטרנט ורענן, ואם זה חוזר פנה למנהל השולחן.');
+                        }
+                    });
+                }
+            });
+        }
+
         function isFirstTimePlayer(who) {
             if (!who || who === '__ADMIN__') return false;
             const sp = (state.savedPlayers || []).find(p => (typeof p === 'string' ? p : p.name) === who);
@@ -2121,6 +2628,11 @@
         function handleAuthLogin() {
             const who = document.getElementById('auth-player-select').value;
             const pin = document.getElementById('auth-pin-input').value.trim();
+            // מכשיר שחקן מאושר רק עבור השחקן שלו. מכשיר מנהל (אייל) יכול
+            // להיכנס גם כמנהל השולחן וגם כשחקן אייל, כרגיל.
+            if (deviceMember && deviceMember.role !== 'admin' && who !== deviceMember.playerName) {
+                return showToast(`המכשיר הזה מאושר עבור ${deviceMember.playerName} בלבד`, true);
+            }
             if (who === '__ADMIN__') {
                 if (pin !== getAdminPin()) return showToast('קוד מנהל שגוי', true);
                 applyLoggedInUser({ role: 'admin', name: 'מנהל השולחן' });
@@ -2196,6 +2708,7 @@
         populateAuthSelect();
         startTimerLoop();
         renderAll();
+        initDeviceGate();
     </script>
 </body>
 </html>
