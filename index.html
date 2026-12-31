@@ -10,7 +10,7 @@
     <link id="app-favicon" rel="icon" type="image/png" href="./icons/icon-192.png">
     <link id="app-apple-icon" rel="apple-touch-icon" href="./icons/icon-192.png">
     <link id="app-manifest" rel="manifest" href="./manifest.json">
-    <title>ליגת הפוקר - משחקי יום חמישי (v3.3.1)</title>
+    <title>ליגת הפוקר - משחקי יום חמישי (v4.0)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
@@ -38,13 +38,30 @@
         .chip-30 { background: radial-gradient(circle, #eab308 0%, #ca8a04 100%); }
         .chip-50 { background: radial-gradient(circle, #f97316 0%, #ea580c 100%); }
         .chip-100 { background: radial-gradient(circle, #ef4444 0%, #dc2626 100%); }
+        /* גודל גופן אישי למכשיר (v4.0): רגיל / גדול / גדול מאוד, נשמר מקומית בלבד */
+        html[data-font-size="large"] { font-size: 18.88px; }
+        html[data-font-size="xlarge"] { font-size: 22.08px; }
+        html[data-font-size="large"] .text-\[11px\] { font-size: 13px; }
+        html[data-font-size="large"] .text-\[10px\] { font-size: 11.8px; }
+        html[data-font-size="large"] .text-\[9px\] { font-size: 10.6px; }
+        html[data-font-size="xlarge"] .text-\[11px\] { font-size: 15.2px; }
+        html[data-font-size="xlarge"] .text-\[10px\] { font-size: 13.8px; }
+        html[data-font-size="xlarge"] .text-\[9px\] { font-size: 12.4px; }
+        /* הגנות פריסה בגדול מאוד: עטיפה במקום חיתוך/חפיפה */
+        html[data-font-size="xlarge"] .tab-btn { padding-left: 2px; padding-right: 2px; line-height: 1.15; overflow-wrap: anywhere; }
+        html[data-font-size="xlarge"] button, html[data-font-size="xlarge"] select, html[data-font-size="xlarge"] input { min-width: 0; }
+        .font-size-option[aria-pressed="true"] { background: #059669; color: #fff; border-color: #10b981; }
     </style>
+    <script>
+    /* החלת גודל הגופן השמור במכשיר לפני הציור הראשון, בלי הבהוב */
+    (function(){try{var v=localStorage.getItem('pokerFontSize_v1');if(v==='large'||v==='xlarge')document.documentElement.dataset.fontSize=v;}catch(e){}})();
+    </script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen pb-16">
 
     <!-- סרגל עליון -->
     <header class="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950 border-b border-emerald-500/20 sticky top-0 z-30 backdrop-blur-md">
-        <div class="max-w-3xl mx-auto px-3 py-3 flex items-center justify-between gap-2">
+        <div class="max-w-3xl mx-auto px-3 py-3 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
                 <div class="w-10 h-10 rounded-xl bg-emerald-900/60 border border-emerald-500/30 flex items-center justify-center text-2xl shadow-inner">
                     🃏
@@ -52,13 +69,17 @@
                 <div>
                     <div class="flex items-center gap-1.5">
                         <h1 class="text-base sm:text-lg font-black text-white leading-tight">ליגת הפוקר</h1>
-                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v3.3.1</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.5 rounded-full font-bold">v4.0</span>
                     </div>
                     <p class="text-[11px] text-emerald-400 font-medium">משחקי יום חמישי</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-1.5 sm:gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <button id="btn-font-size" onclick="cycleFontSize()" aria-label="גודל גופן במכשיר הזה" title="גודל גופן במכשיר הזה" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all cursor-pointer">
+                    <div class="text-[10px] text-slate-400">🔠 גופן</div>
+                    <div id="font-size-label" class="text-xs font-black text-emerald-300">רגיל</div>
+                </button>
                 <button id="btn-switch-user" onclick="openAuthModal()" class="bg-slate-900/80 border border-slate-700 hover:border-emerald-500/50 rounded-xl px-2.5 py-1.5 text-center transition-all cursor-pointer">
                     <div class="text-[10px] text-slate-400">מחובר כ:</div>
                     <div id="top-current-user" class="text-xs font-black text-emerald-300">אורח</div>
@@ -115,7 +136,16 @@
                 </div>
             </div>
 
-            <!-- כרטיס סקר שבועי (v3.3.1) -->
+            <!-- כרטיס מארח + Waze (v4.0) -->
+            <div id="host-card"></div>
+
+            <!-- דף מנהל שולחן מוסמך (v4.0): קופה בלבד, בלי מערך -->
+            <div id="table-manager-page" class="hidden"></div>
+
+            <!-- התחשבנות אישית (v4.0) -->
+            <div id="settlement-card"></div>
+
+            <!-- כרטיס סקר שבועי (v4.0) -->
             <div id="poll-card"></div>
 
             <!-- התראה כאשר סגירת משחק הקאש פעילה (מאפשר לכל שחקן לפתוח מחדש אם סגר בטעות) -->
@@ -160,7 +190,13 @@
                     <div id="admin-pins-list" class="hidden space-y-1.5 pt-1"></div>
                 </div>
 
-                <!-- ניהול מכשירים מאושרים (v3.3.1) -->
+                <!-- הסמכת מנהל שולחן לערב (v4.0) -->
+                <div class="pt-2 border-t border-slate-800 space-y-1.5">
+                    <div class="text-[11px] font-black text-amber-300">👑 מנהל שולחן מוסמך לערב (קופה בלבד, בלי מערך)</div>
+                    <select id="table-manager-select" onchange="adminSetTableManager(this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"></select>
+                </div>
+
+                <!-- ניהול מכשירים מאושרים (v4.0) -->
                 <div class="pt-2 border-t border-slate-800 space-y-2">
                     <button type="button" id="btn-toggle-devices-panel" class="w-full flex items-center justify-between text-[11px] font-bold text-sky-300 hover:text-sky-200 bg-slate-800/70 border border-slate-700/80 px-3 py-2 rounded-xl transition-all">
                         <span>📱 אישור מכשירים <span id="devices-pending-badge" class="hidden bg-rose-600 text-white px-1.5 py-0.5 rounded-full text-[10px] font-black"></span></span>
@@ -212,6 +248,7 @@
 
         <!-- לשונית 2: טורניר ושעון בליינדים -->
         <section id="view-tournament" class="hidden space-y-4">
+            <div id="tournament-lock-banner" class="hidden bg-rose-500/15 border border-rose-500/50 rounded-2xl p-4 text-center text-sm font-black text-rose-200">🔒 דף הטורניר נעול עד סיום משחק הקאש</div>
             <!-- שעון הטורניר -->
             <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 text-center space-y-3 shadow-xl">
                 <div class="text-xs font-bold text-amber-400">⏱️ שלב <span id="t-level">1</span> • בליינדים: <span id="t-blinds" class="text-white font-black">20 / 40</span></div>
@@ -258,6 +295,7 @@
                     <input type="number" id="tp-prize-2" placeholder="פרס 2 (₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
                     <input type="number" id="tp-prize-3" value="50" placeholder="פרס 3 (50₪)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
                 </div>
+                <div id="tp-pool-status" class="text-[11px] font-bold text-slate-400"></div>
                 <button id="btn-tp-save" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition-all shadow-lg">
                     🏆 סגור טורניר ושמור להיסטוריה ולליגה
                 </button>
@@ -376,14 +414,14 @@
     <!-- הודעת טוסט מותאמת -->
     <div id="toast-message" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-bold z-50 hidden transition-all"></div>
 
-    <!-- מסך אישור מכשיר (v3.3.1): מוצג עד שהמכשיר מאושר בידי מנהל השולחן -->
+    <!-- מסך אישור מכשיר (v4.0): מוצג עד שהמכשיר מאושר בידי מנהל השולחן -->
     <div id="device-gate-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[70] flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-slate-900 border border-sky-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 my-auto">
             <div class="text-center space-y-1">
                 <div class="text-3xl">📱</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">אישור מכשיר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3.1</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v4.0</span>
                 </div>
                 <p class="text-xs text-slate-400">אישור חד־פעמי של המכשיר בידי מנהל השולחן. בלי חשבון אישי, בלי אימייל ובלי סיסמה חדשה.</p>
             </div>
@@ -439,13 +477,13 @@
     </div>
 
     <!-- מסך כניסה והזדהות -->
-    <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <div id="auth-modal" class="fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 my-auto">
             <div class="text-center space-y-1">
                 <div class="text-3xl">♠️</div>
                 <div class="flex items-center justify-center gap-2">
                     <h2 class="text-lg font-black text-white">כניסה לליגת הפוקר</h2>
-                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v3.3.1</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">v4.0</span>
                 </div>
                 <p id="auth-subtitle" class="text-xs text-slate-400">בחר את שמך והזן קוד אישי</p>
             </div>
@@ -473,6 +511,15 @@
                     כניסה לשולחן
                 </button>
             </div>
+            <div class="space-y-1.5">
+                <div class="text-xs text-slate-400 font-semibold text-center">🔠 גודל גופן במכשיר הזה</div>
+                <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="גודל גופן">
+                    <button type="button" data-font-option="normal" aria-pressed="true" onclick="setFontSize('normal')" class="font-size-option bg-slate-800 border border-slate-700 text-slate-200 font-bold py-2 rounded-xl text-xs transition-all cursor-pointer">רגיל</button>
+                    <button type="button" data-font-option="large" aria-pressed="false" onclick="setFontSize('large')" class="font-size-option bg-slate-800 border border-slate-700 text-slate-200 font-bold py-2 rounded-xl text-sm transition-all cursor-pointer">גדול</button>
+                    <button type="button" data-font-option="xlarge" aria-pressed="false" onclick="setFontSize('xlarge')" class="font-size-option bg-slate-800 border border-slate-700 text-slate-200 font-bold py-2 rounded-xl text-base transition-all cursor-pointer">גדול מאוד</button>
+                </div>
+                <div class="text-[10px] text-slate-500 text-center">נשמר רק במכשיר הזה, לא משפיע על שחקנים אחרים</div>
+            </div>
         </div>
     </div>
 
@@ -488,6 +535,34 @@
       btn.addEventListener('click',async function(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;btn.hidden=true;});
       window.addEventListener('appinstalled',function(){btn.hidden=true;});
       if(ios) hint.hidden=false;
+    })();
+    </script>
+    <script>
+    /* גודל גופן אישי למכשיר (v4.0): localStorage בלבד, לא Firebase, לא נתוני ליגה */
+    (function(){
+      var KEY='pokerFontSize_v1';
+      var ORDER=['normal','large','xlarge'];
+      var LABELS={normal:'רגיל',large:'גדול',xlarge:'גדול מאוד'};
+      function current(){var v=document.documentElement.dataset.fontSize;return ORDER.indexOf(v)>=0?v:'normal';}
+      function apply(v){
+        if(v==='normal') delete document.documentElement.dataset.fontSize;
+        else document.documentElement.dataset.fontSize=v;
+        var label=document.getElementById('font-size-label');
+        if(label) label.textContent=LABELS[v];
+        document.querySelectorAll('[data-font-option]').forEach(function(b){
+          b.setAttribute('aria-pressed', b.dataset.fontOption===v ? 'true' : 'false');
+        });
+      }
+      window.setFontSize=function(v){
+        if(ORDER.indexOf(v)<0) v='normal';
+        try{ if(v==='normal') localStorage.removeItem(KEY); else localStorage.setItem(KEY,v); }catch(e){}
+        apply(v);
+      };
+      window.cycleFontSize=function(){
+        var next=ORDER[(ORDER.indexOf(current())+1)%ORDER.length];
+        window.setFontSize(next);
+      };
+      apply(current());
     })();
     </script>
     <script type="module">
@@ -518,7 +593,7 @@
             console.warn('Firebase fallback:', err);
         }
 
-        // ===== אישור מכשירים (v3.3.1) =====
+        // ===== אישור מכשירים (v4.0) =====
         // כל מכשיר מקבל זהות Firebase אנונימית ברקע (בלי חשבון אישי).
         // רק מכשיר שמנהל השולחן אישר (רשומה ב-members) קורא/כותב את מצב הליגה.
         let currentUid = null;
@@ -588,7 +663,15 @@
                 cashouts: {}
             },
             history: [RECOVERED_DEC_10_GAME],
-            timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
+            timer: { level: 0, secondsLeft: LEVEL_SECONDS, running: false, endsAt: null },
+            // v4.0
+            tableManagerName: '',
+            pendingPurchases: [],
+            gameStartedAt: null,
+            cashEnded: false,
+            settlement: null,
+            soundboard: [],
+            lastSoundEvent: null
         };
 
         let currentUser = null;
@@ -605,6 +688,323 @@
         function getLoggedInPlayerName() {
             if (!currentUser || currentUser.role === 'admin') return null;
             return currentUser.name;
+        }
+
+
+        // ===== v4.0: תפקידים, תור אישורים, התחשבנות, מארח =====
+        // === V4 PURE LOGIC START ===
+        function computeSettlementTransfers(players) {
+            // players: [{name,totalIn,cashout}] -> minimal transfers, grouped later by payer
+            const debtors = players.filter(x => (x.cashout - x.totalIn) < 0)
+                .map(x => ({ name: x.name, amt: x.totalIn - x.cashout })).sort((a,b) => b.amt - a.amt);
+            const creditors = players.filter(x => (x.cashout - x.totalIn) > 0)
+                .map(x => ({ name: x.name, amt: x.cashout - x.totalIn })).sort((a,b) => b.amt - a.amt);
+            const transfers = []; let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const pay = Math.min(debtors[i].amt, creditors[j].amt);
+                if (pay > 0) transfers.push({ id: 't' + transfers.length + '_' + debtors[i].name + '_' + creditors[j].name,
+                    from: debtors[i].name, to: creditors[j].name, amount: pay, paid: false, received: false });
+                debtors[i].amt -= pay; creditors[j].amt -= pay;
+                if (debtors[i].amt === 0) i++;
+                if (creditors[j].amt === 0) j++;
+            }
+            return transfers;
+        }
+        function groupTransfersByPayer(transfers) {
+            const order = [], by = {};
+            (transfers || []).forEach(t => {
+                if (!by[t.from]) { by[t.from] = []; order.push(t.from); }
+                by[t.from].push(t);
+            });
+            return order.map(from => ({ from, items: by[from],
+                label: from + ' משלם ' + by[from].map(t => 'ל' + t.to + ' ' + t.amount).join(' ו') + ' ₪' }));
+        }
+        function timerRemainingSeconds(timer, nowMs) {
+            if (!timer) return LEVEL_SECONDS;
+            if (timer.running && timer.endsAt) return Math.max(0, Math.ceil((timer.endsAt - nowMs) / 1000));
+            return Math.max(0, timer.secondsLeft != null ? timer.secondsLeft : LEVEL_SECONDS);
+        }
+        function hostCardMode(st) {
+            if (!st || st.cashEnded) return 'hidden';
+            if (!st.hostName) return st.poll ? 'no-host' : 'hidden';
+            return st.gameStartedAt ? 'collapsed' : 'full';
+        }
+        function alertIsFresh(alertObj, nowMs) {
+            if (!alertObj || !alertObj.id) return false;
+            if (!alertObj.ts) return false; // התראה ישנה בלי חותמת זמן לא חוזרת בפתיחה מאוחרת
+            return (nowMs - alertObj.ts) < 60000;
+        }
+        // === V4 PURE LOGIC END ===
+
+        function isSystemAdmin() { return currentUser?.role === 'admin'; }
+        function isTableManager() {
+            if (isSystemAdmin()) return true;
+            const me = getLoggedInPlayerName();
+            return !!(me && state.tableManagerName && state.tableManagerName === me);
+        }
+        function normalizeState(incoming) {
+            if (incoming) state = incoming;
+            if (!Array.isArray(state.savedPlayers)) state.savedPlayers = [];
+            state.savedPlayers = state.savedPlayers.map(sp =>
+                typeof sp === 'string' ? { name: sp, pin: '' } : sp);
+            if (!Array.isArray(state.livePlayers)) state.livePlayers = [];
+            if (!Array.isArray(state.pendingPurchases)) state.pendingPurchases = state.pendingPurchases ? Object.values(state.pendingPurchases) : [];
+            if (!Array.isArray(state.soundboard)) state.soundboard = state.soundboard ? Object.values(state.soundboard) : [];
+            if (typeof state.tableManagerName !== 'string') state.tableManagerName = '';
+            if (state.gameStartedAt === undefined) state.gameStartedAt = null;
+            if (typeof state.cashEnded !== 'boolean') state.cashEnded = false;
+            if (state.settlement && !Array.isArray(state.settlement.transfers)) {
+                state.settlement.transfers = state.settlement.transfers ? Object.values(state.settlement.transfers) : [];
+            }
+            if (!state.timer) state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false, endsAt: null };
+            if (state.timer.endsAt === undefined) state.timer.endsAt = null;
+            if (!state.closingSession) state.closingSession = { active: false, cashouts: {} };
+            return state;
+        }
+        let gameModeOn = false;
+        let wakeLockSentinel = null;
+        let managerViewMode = 'manager'; // 'manager' | 'mycard' למנהל שולחן שהוא גם שחקן
+        let seenPendingIds = null;
+        let seenSoundEventId = null;
+        let hostAddrTarget = null;
+        window.setHostAddrTarget = function(name) { hostAddrTarget = name; renderAll(); };
+        async function setGameMode(on) {
+            gameModeOn = !!on;
+            if (gameModeOn) {
+                try { if ('wakeLock' in navigator) wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (e) {}
+                try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume(); } catch (e) {}
+                showToast('מצב משחק פעיל: המסך נשאר פתוח וצלילי רכישה יישמעו מהטלפון הזה');
+            } else {
+                try { if (wakeLockSentinel) await wakeLockSentinel.release(); } catch (e) {}
+                wakeLockSentinel = null;
+                showToast('מצב משחק כבוי: התראות שקטות בלבד');
+            }
+            renderAll();
+        }
+        window.toggleGameMode = function() { if (isTableManager()) setGameMode(!gameModeOn); };
+        document.addEventListener('visibilitychange', async () => {
+            if (gameModeOn && document.visibilityState === 'visible' && 'wakeLock' in navigator && !wakeLockSentinel) {
+                try { wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (e) {}
+            }
+        });
+        window.setManagerViewMode = function(mode) { managerViewMode = mode; renderAll(); };
+        window.adminSetTableManager = function(name) {
+            if (!isSystemAdmin()) return;
+            state.tableManagerName = name || '';
+            saveState();
+            showToast(name ? `${name} הוסמך כמנהל שולחן לערב הזה` : 'הסמכת מנהל השולחן בוטלה');
+        };
+        function savedPlayerObj(name) {
+            return (state.savedPlayers || []).find(sp => (typeof sp === 'string' ? sp : sp.name) === name) || null;
+        }
+        window.saveMyHostAddress = function() {
+            const sel = document.getElementById('host-addr-player');
+            const target = isSystemAdmin() && sel ? sel.value : getLoggedInPlayerName();
+            if (!target) return showToast('היכנס כשחקן כדי לשמור כתובת אירוח', true);
+            const idx = (state.savedPlayers || []).findIndex(sp => (typeof sp === 'string' ? sp : sp.name) === target);
+            if (idx === -1) return;
+            if (typeof state.savedPlayers[idx] === 'string') state.savedPlayers[idx] = { name: target, pin: '' };
+            state.savedPlayers[idx].address = {
+                address: (document.getElementById('host-addr-address')?.value || '').trim(),
+                floor: (document.getElementById('host-addr-floor')?.value || '').trim(),
+                apt: (document.getElementById('host-addr-apt')?.value || '').trim(),
+                entryCode: (document.getElementById('host-addr-code')?.value || '').trim()
+            };
+            saveState();
+            showToast('כתובת האירוח נשמרה');
+        };
+        function renderHostCard() {
+            const el = document.getElementById('host-card');
+            if (!el) return;
+            const prevForm = {};
+            ['host-addr-address','host-addr-floor','host-addr-apt','host-addr-code'].forEach(id => {
+                const inp = document.getElementById(id);
+                if (inp && document.activeElement === inp) prevForm[id] = inp.value;
+            });
+            const mode = hostCardMode(state);
+            const me = getLoggedInPlayerName();
+            const formTarget = isSystemAdmin() ? (hostAddrTarget || state.hostName || me || '') : (me || '');
+            const formObj = formTarget ? savedPlayerObj(formTarget) : null;
+            const fa = (formObj && formObj.address) || {};
+            const formHtml = (me || isSystemAdmin()) ? `
+                <details class="mt-2">
+                    <summary class="text-[11px] font-bold text-emerald-300 cursor-pointer">✏️ הכתובת שלי לאירוח (ממלאים פעם אחת, אפשר לשנות)</summary>
+                    <div class="grid grid-cols-2 gap-2 pt-2">
+                        ${isSystemAdmin() ? `<select id="host-addr-player" onchange="setHostAddrTarget(this.value)" class="col-span-2 bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">${(state.savedPlayers||[]).map(sp => { const n = typeof sp === 'string' ? sp : sp.name; return `<option value="${escapeHtml(n)}" ${formTarget === n ? 'selected' : ''}>${escapeHtml(n)}</option>`; }).join('')}</select>` : ''}
+                        <input id="host-addr-address" value="${escapeHtml(fa.address || '')}" placeholder="כתובת (רחוב, מספר, עיר)" class="col-span-2 bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                        <input id="host-addr-floor" value="${escapeHtml(fa.floor || '')}" placeholder="קומה" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                        <input id="host-addr-apt" value="${escapeHtml(fa.apt || '')}" placeholder="דירה" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                        <input id="host-addr-code" value="${escapeHtml(fa.entryCode || '')}" placeholder="קוד כניסה" class="bg-slate-800 border border-slate-700 rounded-xl px-2 py-2 text-xs text-white">
+                        <button onclick="saveMyHostAddress()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-2 rounded-xl text-xs">שמור כתובת</button>
+                    </div>
+                </details>` : '';
+            if (mode === 'hidden') { el.innerHTML = formHtml ? `<div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">${formHtml}</div>` : ''; return; }
+            if (mode === 'no-host') {
+                el.innerHTML = `<div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5"><div class="text-sm font-black text-white">🏠 מארח: טרם נקבע</div><div class="text-[11px] text-slate-400 mt-1">כשייקבע מארח בסקר, הכתובת וכפתור ה־Waze יופיעו כאן.</div>${formHtml}</div>`;
+                return;
+            }
+            const hostObj = savedPlayerObj(state.hostName);
+            const a = (hostObj && hostObj.address) || {};
+            const wazeBtn = a.address
+                ? `<a href="https://waze.com/ul?q=${encodeURIComponent(a.address)}&navigate=yes" target="_blank" rel="noopener" class="inline-block bg-sky-400 hover:bg-sky-300 text-sky-950 font-black px-4 py-2 rounded-xl text-sm">🧭 נווט עם Waze</a>` : '';
+            if (mode === 'collapsed') {
+                const t = state.gameStartedAt ? new Date(state.gameStartedAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
+                el.innerHTML = `<div class="bg-emerald-950/80 border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-bold text-emerald-200">🏠 אצל ${escapeHtml(state.hostName)}${a.entryCode ? ' · 🔑 ' + escapeHtml(a.entryCode) : ''}<div class="text-[11px] text-emerald-400">🎲 התחלנו לשחק · המשחק התחיל בשעה ${t}</div></div>
+                    ${wazeBtn}</div>`;
+                return;
+            }
+            el.innerHTML = `<div class="bg-gradient-to-l from-emerald-950 to-slate-900 border border-emerald-500/40 rounded-2xl p-4 space-y-2 shadow-xl">
+                <div class="text-base font-black text-white">🏠 הערב אצל ${escapeHtml(state.hostName)}</div>
+                ${a.address ? `<div class="text-xs text-slate-200 space-y-0.5"><div>📍 ${escapeHtml(a.address)}</div>${(a.floor || a.apt) ? `<div>${a.floor ? 'קומה ' + escapeHtml(a.floor) : ''}${a.floor && a.apt ? ' · ' : ''}${a.apt ? 'דירה ' + escapeHtml(a.apt) : ''}</div>` : ''}${a.entryCode ? `<div>🔑 קוד כניסה: ${escapeHtml(a.entryCode)}</div>` : ''}</div>
+                <div>${wazeBtn}</div>
+                <div class="text-[10px] text-slate-500">הקוד מופיע רק כאן, בתוך האפליקציה.</div>`
+                : `<div class="text-xs text-slate-400">המארח עוד לא מילא כתובת באפליקציה, לכן אין כפתור Waze.</div>`}
+                ${formHtml}</div>`;
+            Object.entries(prevForm).forEach(([id, v]) => { const inp = document.getElementById(id); if (inp) inp.value = v; });
+        }
+        function renderTableManagerPage() {
+            const el = document.getElementById('table-manager-page');
+            if (!el) return;
+            if (!isTableManager()) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+            el.classList.remove('hidden');
+            const pending = state.pendingPurchases || [];
+            const totalChips = (state.livePlayers || []).reduce((sum, p) => sum + (p.buyIns || []).reduce((x, b) => x + Number(b.amount || 0), 0), 0);
+            const me = getLoggedInPlayerName();
+            const queueHtml = pending.length === 0
+                ? '<div class="text-[11px] text-slate-500 text-center py-1">אין רכישות ממתינות לאישור</div>'
+                : pending.map((q, k) => `
+                    <div class="bg-amber-500/15 border-2 border-amber-500 rounded-2xl p-3 space-y-2">
+                        <div class="text-sm font-black text-amber-200">🛒 ${k + 1}. ${escapeHtml(q.playerName)} רכש ${q.amount} ₪ <span class="text-amber-400 text-xs">• ${escapeHtml(q.time || '')}</span></div>
+                        <div class="text-[11px] text-amber-300/80">ממתין לאישורך. לא נספר בקופה עד שתאשר ותיתן צ׳יפים.</div>
+                        <div class="flex gap-2">
+                            <button onclick="approvePurchase('${q.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-2.5 rounded-xl text-xs">✅ אישרתי, נתתי צ׳יפים</button>
+                            <button onclick="rejectPurchase('${q.id}')" class="bg-rose-900/70 hover:bg-rose-800 text-rose-200 font-bold px-3 py-2.5 rounded-xl text-xs">דחה</button>
+                        </div>
+                    </div>`).join('');
+            const soundHtml = (state.soundboard && state.soundboard.length)
+                ? state.soundboard.map((sb, i) => `<button onclick="playSoundboard(${i})" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold px-3 py-2 rounded-xl text-xs">🔊 ${escapeHtml(sb.label || ('צליל ' + (i + 1)))}</button>`).join(' ')
+                : '<span class="text-[11px] text-slate-500">דף הצלילים מוכן, טרם הועלו קבצי שמע של החברים.</span>';
+            el.innerHTML = `
+            <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3.5 space-y-3 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-black text-amber-400">👑 מנהל השולחן${state.tableManagerName ? ' · ' + escapeHtml(state.tableManagerName) : ''}</span>
+                    ${pending.length ? `<span class="bg-amber-500 text-amber-950 text-[11px] font-black px-2 py-0.5 rounded-full">⏳ ${pending.length} ממתינות לאישור</span>` : ''}
+                </div>
+                ${me ? `<div class="grid grid-cols-2 gap-2">
+                    <button onclick="setManagerViewMode('manager')" class="${managerViewMode === 'manager' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'} font-black px-3 py-2 rounded-xl text-xs">👑 ניהול שולחן</button>
+                    <button onclick="setManagerViewMode('mycard')" class="${managerViewMode === 'mycard' ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300'} font-black px-3 py-2 rounded-xl text-xs">🎲 הכרטיס שלי</button>
+                </div>` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                    <span class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2">💰 סכום השולחן: <span class="text-emerald-300 font-black">${totalChips} ₪</span></span>
+                    <button onclick="toggleGameMode()" class="${gameModeOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'} border border-slate-700 font-black px-3 py-2 rounded-xl text-xs">🎮 מצב משחק: ${gameModeOn ? 'פעיל ●' : 'כבוי'}</button>
+                </div>
+                <div class="text-[11px] text-slate-500">${gameModeOn ? 'הטלפון הזה נשאר פתוח ומשמיע צלילי רכישה והתראות לכל השולחן.' : 'מצב משחק כבוי: התראות שקטות בלבד. הפעל אותו בטלפון של מנהל השולחן.'}</div>
+                <div class="space-y-2">${queueHtml}</div>
+                <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-800">
+                    <button onclick="adminTogglePurchases()" class="bg-amber-600 hover:bg-amber-500 text-white font-black px-3 py-2 rounded-xl text-xs">${state.purchasesOpen ? '🔒 נעל רכישות' : '🔓 פתח רכישות'}</button>
+                    <button onclick="openCashClose()" class="bg-rose-600 hover:bg-rose-500 text-white font-black px-3 py-2 rounded-xl text-xs">🏁 סגור קאש והתחשבנות</button>
+                    <button onclick="switchTab('tournament')" class="bg-purple-700 hover:bg-purple-600 text-white font-black px-3 py-2 rounded-xl text-xs">🏆 טורניר וטיימר</button>
+                </div>
+                <div class="pt-1 border-t border-slate-800 space-y-1.5">
+                    <div class="text-[11px] font-black text-slate-300">🔊 דף צלילים</div>
+                    <div class="flex flex-wrap gap-1.5">${soundHtml}</div>
+                </div>
+            </div>`;
+        }
+        function renderSettlement() {
+            const el = document.getElementById('settlement-card');
+            if (!el) return;
+            const st = state.settlement;
+            if (!st || !st.transfers || st.transfers.length === 0) { el.innerHTML = ''; return; }
+            const me = getLoggedInPlayerName();
+            const isTM = isTableManager();
+            const open = st.transfers.filter(t => !t.received);
+            let html = `<div class="bg-slate-900/90 border border-sky-500/40 rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-sm font-black text-sky-300">💸 התחשבנות סוף ערב${st.date ? ' · ' + escapeHtml(st.date) : ''}</span>
+                    <span class="text-[11px] font-bold ${open.length ? 'text-amber-300' : 'text-emerald-300'}">${open.length ? open.length + ' תשלומים פתוחים' : 'הכול סגור 🎉'}</span>
+                </div>`;
+            if (me) {
+                const mine = st.transfers.filter(t => t.from === me || t.to === me);
+                html += mine.length === 0
+                    ? '<div class="text-xs text-slate-400">אין לך תשלומים הערב 🎉</div>'
+                    : mine.map(t => {
+                        if (t.from === me) {
+                            return `<div class="bg-purple-950/60 border border-purple-500/40 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm">שלם <b>${t.amount} ₪</b> ל<b>${escapeHtml(t.to)}</b></span>
+                                ${t.received ? '<span class="text-emerald-300 text-xs font-bold">✅ נסגר, אושרה קבלה</span>'
+                                  : t.paid ? '<span class="text-amber-300 text-xs font-bold">⏳ סימנת שולם, ממתין לאישור ' + escapeHtml(t.to) + '</span>'
+                                  : `<button onclick="markTransferPaid('${t.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2 rounded-xl text-xs">שולם ✓</button>`}
+                            </div>`;
+                        }
+                        return `<div class="bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-sm">מגיע לך <b>${t.amount} ₪</b> מ<b>${escapeHtml(t.from)}</b></span>
+                            ${t.received ? '<span class="text-emerald-300 text-xs font-bold">✅ אישרת קבלה, נסגר</span>'
+                              : `<span class="flex items-center gap-2"><span class="text-[11px] ${t.paid ? 'text-amber-300' : 'text-slate-400'} font-bold">${t.paid ? escapeHtml(t.from) + ' סימן ששילם' : 'ממתין לתשלום'}</span>
+                                 <button onclick="markTransferReceived('${t.id}')" class="bg-sky-600 hover:bg-sky-500 text-white font-black px-4 py-2 rounded-xl text-xs">התקבל ✓</button></span>`}
+                        </div>`;
+                    }).join('');
+            }
+            if (isTM) {
+                html += `<div class="pt-1 border-t border-slate-800 space-y-1.5">
+                    <div class="text-[11px] font-black text-slate-300">כל ההתחשבנות (מנהל שולחן):</div>
+                    ${groupTransfersByPayer(st.transfers).map(g => `<div class="text-xs bg-slate-800/80 rounded-xl px-3 py-2">${escapeHtml(g.label)} <span class="text-slate-400">${g.items.every(t => t.received) ? '✅' : g.items.some(t => t.paid) ? '⏳ חלק שולם' : '⏳ פתוח'}</span></div>`).join('')}
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button onclick="shareCashSummaryWhatsApp()" class="bg-emerald-900/50 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/30 font-bold px-3 py-2 rounded-xl text-xs">💬 שלח סיכום קאש לוואטסאפ</button>
+                        ${open.length === 0 ? '<button onclick="clearSettlement()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3 py-2 rounded-xl text-xs">נקה התחשבנות</button>' : ''}
+                    </div>
+                    <div class="text-[10px] text-slate-500">ההתחשבנות נשארת באפליקציה ולא נכנסת להודעת הוואטסאפ.</div>
+                </div>`;
+            }
+            html += '</div>';
+            el.innerHTML = html;
+        }
+        window.markTransferPaid = function(id) {
+            const me = getLoggedInPlayerName();
+            const t = state.settlement && (state.settlement.transfers || []).find(x => x.id === id);
+            if (!t || t.from !== me) return;
+            t.paid = true; saveState(); showToast('סומן שולם, ממתין לאישור המקבל');
+        };
+        window.markTransferReceived = function(id) {
+            const me = getLoggedInPlayerName();
+            const t = state.settlement && (state.settlement.transfers || []).find(x => x.id === id);
+            if (!t || t.to !== me) return;
+            t.paid = true; t.received = true; saveState(); showToast('הקבלה אושרה, התשלום נסגר ✅');
+        };
+        window.clearSettlement = function() {
+            if (!isTableManager()) return;
+            state.settlement = null; saveState();
+        };
+        window.shareCashSummaryWhatsApp = function() {
+            const date = state.settlement && state.settlement.date;
+            const idx = (state.history || []).findIndex(g => g.date === date && (g.players || []).length);
+            if (idx === -1) return showToast('לא נמצא סיכום קאש לתאריך הזה', true);
+            shareHistoryWhatsApp(idx);
+        };
+        window.playSoundboard = function(i) {
+            const sb = (state.soundboard || [])[i];
+            if (!sb) return;
+            state.lastSoundEvent = { id: 'snd_' + Date.now(), label: sb.label || '', file: sb.file || '', ts: Date.now() };
+            saveState();
+            if (gameModeOn && isTableManager() && sb.file) playMp3File(sb.file.replace(/\.mp3$/i, ''), null);
+        };
+        function checkSoundEvent() {
+            const ev = state.lastSoundEvent;
+            if (!ev || !ev.id) return;
+            if (seenSoundEventId === null) { seenSoundEventId = ev.id; return; }
+            if (ev.id === seenSoundEventId) return;
+            seenSoundEventId = ev.id;
+            if (gameModeOn && isTableManager() && ev.file && (Date.now() - (ev.ts || 0)) < 60000) {
+                playMp3File(String(ev.file).replace(/\.mp3$/i, ''), null);
+            }
+        }
+        function checkNewPending() {
+            const ids = (state.pendingPurchases || []).map(q => q.id);
+            if (seenPendingIds === null) { seenPendingIds = ids; return; }
+            const fresh = ids.filter(id => !seenPendingIds.includes(id));
+            seenPendingIds = ids;
+            if (fresh.length && gameModeOn && isTableManager()) playCoinSound();
         }
 
         function playMp3File(filename, fallbackFn, isTest = false) {
@@ -710,7 +1110,7 @@
             if (banner && inner) {
                 inner.textContent = alertObj.text;
                 banner.classList.remove('hidden');
-                playHolySheetSound();
+                if (forceLocal || gameModeOn) playHolySheetSound();
                 if (bannerTimeout) clearTimeout(bannerTimeout);
                 bannerTimeout = setTimeout(() => banner.classList.add('hidden'), 6000);
             }
@@ -746,7 +1146,7 @@
             const localRaw = localStorage.getItem('pokerLeagueState_v2');
             if (localRaw) {
                 const parsed = JSON.parse(localRaw);
-                state = { ...state, ...parsed };
+                state = normalizeState({ ...state, ...parsed });
             }
         } catch (e) {}
 
@@ -772,8 +1172,16 @@
                             cashouts: (data.closingSession && data.closingSession.cashouts) ? data.closingSession.cashouts : {}
                         },
                         history: data.history || [],
-                        timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false }
+                        timer: data.timer || { level: 0, secondsLeft: LEVEL_SECONDS, running: false, endsAt: null },
+                        tableManagerName: data.tableManagerName || '',
+                        pendingPurchases: data.pendingPurchases || [],
+                        gameStartedAt: data.gameStartedAt || null,
+                        cashEnded: data.cashEnded === true,
+                        settlement: data.settlement || null,
+                        soundboard: data.soundboard || [],
+                        lastSoundEvent: data.lastSoundEvent || null
                     };
+                    normalizeState();
 
                     if (!state.closingSession.active) {
                         userDismissedSharedModal = false;
@@ -790,7 +1198,7 @@
                             lastSeenAlertId = state.lastAlert.id;
                         }
                         isInitialCloudLoad = false;
-                    } else if (state.lastAlert && (state.livePlayers || []).length > 0) {
+                    } else if (state.lastAlert && alertIsFresh(state.lastAlert, Date.now()) && (state.livePlayers || []).length > 0) {
                         triggerMilestoneAnnouncement(state.lastAlert);
                     }
                     renderAll();
@@ -854,9 +1262,7 @@
                 updateCloseBalance();
                 return;
             }
-            const isAdmin = currentUser?.role === 'admin';
-            const selfName = getLoggedInPlayerName();
-            if (!isAdmin && selfName !== playerName) return;
+            if (!isTableManager()) return;
 
             if (!state.closingSession) state.closingSession = { active: true, cashouts: {} };
             if (!state.closingSession.cashouts) state.closingSession.cashouts = {};
@@ -893,7 +1299,7 @@
             container.innerHTML = list.map(p => {
                 const totalIn = (p.buyIns || []).reduce((s, b) => s + b.amount, 0);
                 const isSelf = selfName === p.name;
-                const canEditRow = isManual ? isAdmin : (isAdmin || isSelf);
+                const canEditRow = isManual ? isAdmin : isTableManager();
                 const existingVal = savedCashouts[p.name] !== undefined && savedCashouts[p.name] !== ''
                     ? savedCashouts[p.name]
                     : '';
@@ -922,16 +1328,14 @@
             document.getElementById('modal-live-sync-badge').classList.toggle('hidden', isManual);
             document.getElementById('close-instructions').textContent = isManual
                 ? 'הזן כניסות וספירת ז\'יטונים בסיום (Cash-out ₪):'
-                : (isAdmin
-                    ? 'כל שחקן מזין את הסכום המגיע לו מהצ\'יפים (ניתן גם להזין/לתקן עבור כולם):'
-                    : 'הזן את הסכום המגיע לך מהצ\'יפים בסיום (מתעדכן אצל כולם בזמן אמת):');
+                : (isTableManager() ? 'הזן כמה צ\'יפים נשארו לכל שחקן. ההתחשבנות תחושב אוטומטית:' : 'מנהל השולחן מזין את הצ\'יפים. ההתחשבנות האישית תופיע אצלך אחרי הסגירה.');
 
             const dateEl = document.getElementById('close-date');
             const hostEl = document.getElementById('close-host');
             dateEl.value = state.gameDate || new Date().toISOString().split('T')[0];
             hostEl.value = state.hostName || '';
-            dateEl.disabled = !isAdmin;
-            hostEl.disabled = !isAdmin;
+            dateEl.disabled = !(isManual ? isAdmin : isTableManager());
+            hostEl.disabled = !(isManual ? isAdmin : isTableManager());
 
             renderCloseModalRows(isManual);
             document.getElementById('close-evening-modal').classList.remove('hidden');
@@ -944,8 +1348,20 @@
 
         window.updateCloseBalance = updateCloseBalance;
 
+        window.openCashClose = function() {
+            if (!isTableManager()) return;
+            if (!state.livePlayers || state.livePlayers.length === 0) {
+                return showToast('אין שחקנים בשולחן לסגירה', true);
+            }
+            if (!state.closingSession) state.closingSession = { active: true, cashouts: {} };
+            state.closingSession.active = true;
+            userDismissedSharedModal = false;
+            saveState();
+            openCloseModal(false);
+            showToast('סגירת הקאש נפתחה להזנת צ\'יפים בידי מנהל השולחן');
+        };
         document.getElementById('btn-close-evening').addEventListener('click', () => {
-            if (currentUser?.role !== 'admin') return;
+            if (!isTableManager()) return;
             if (!state.livePlayers || state.livePlayers.length === 0) {
                 return showToast('אין שחקנים בשולחן לסגירה', true);
             }
@@ -967,6 +1383,9 @@
         });
 
         document.getElementById('btn-confirm-close').addEventListener('click', () => {
+            if (isManualModalMode ? !isSystemAdmin() : !isTableManager()) {
+                return showToast('רק מנהל השולחן יכול לסגור את הקאש', true);
+            }
             const date = document.getElementById('close-date').value || state.gameDate || new Date().toISOString().split('T')[0];
             const host = document.getElementById('close-host').value.trim();
             const players = [];
@@ -1010,13 +1429,16 @@
             if (wasLiveClose) {
                 state.closingSession = { active: false, cashouts: {} };
                 userDismissedSharedModal = false;
+                state.cashEnded = true;
+                state.pendingPurchases = [];
+                state.settlement = { date, createdAt: Date.now(), transfers: computeSettlementTransfers(players) };
             }
 
             document.getElementById('close-evening-modal').classList.add('hidden');
             saveState();
 
             if (wasLiveClose) {
-                if (currentUser?.role === 'admin') {
+                if (isTableManager()) {
                     document.getElementById('continue-tourney-modal').classList.remove('hidden');
                 } else {
                     showToast('הקופה אוזנה ונשמרה בהצלחה בטבלה הכללית ובהיסטוריה!');
@@ -1031,6 +1453,7 @@
             (state.livePlayers || []).forEach(p => {
                 p.inTournament = true;
             });
+            state.cashEnded = true;
             saveState();
             switchTab('tournament');
             showToast('כל שחקני הערב הוכנסו אוטומטית לטורניר (50 ₪) — ניתן להסיר שחקנים לפי הצורך!');
@@ -1043,13 +1466,18 @@
             state.lastAlert = null;
             state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
+            state.pendingPurchases = [];
+            state.gameStartedAt = null;
+            state.cashEnded = false;
+            state.tableManagerName = '';
             saveState();
-            showToast('הערב נשמר והשולחן אופס!');
+            showToast('הערב נשמר והשולחן אופס! ההתחשבנות נשארת פתוחה באפליקציה עד שכולם מאשרים.');
         });
 
         function updateTimerDisplay() {
-            const mins = String(Math.floor(state.timer.secondsLeft / 60)).padStart(2, '0');
-            const secs = String(state.timer.secondsLeft % 60).padStart(2, '0');
+            const remain = timerRemainingSeconds(state.timer, Date.now());
+            const mins = String(Math.floor(remain / 60)).padStart(2, '0');
+            const secs = String(remain % 60).padStart(2, '0');
             document.getElementById('t-timer').textContent = `${mins}:${secs}`;
             document.getElementById('t-level').textContent = state.timer.level + 1;
             document.getElementById('t-blinds').textContent = BLIND_LEVELS[state.timer.level] || BLIND_LEVELS[0];
@@ -1068,34 +1496,44 @@
         function startTimerLoop() {
             if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(() => {
-                if (!state.timer.running) return;
-                if (state.timer.secondsLeft > 0) {
-                    state.timer.secondsLeft--;
-                    updateTimerDisplay();
-                } else {
-                    playLoudBell();
-                    if (state.timer.level < BLIND_LEVELS.length - 1) {
-                        state.timer.level++;
-                        state.timer.secondsLeft = LEVEL_SECONDS;
-                        showToast(`עלינו לשלב ${state.timer.level + 1}: ${BLIND_LEVELS[state.timer.level]}`);
-                    } else {
-                        state.timer.running = false;
+                if (!state.timer.running || !state.timer.endsAt) { updateTimerDisplay(); return; }
+                const remain = timerRemainingSeconds(state.timer, Date.now());
+                if (remain > 0) { updateTimerDisplay(); return; }
+                // מעבר שלב: רק מנהל השולחן שומר לענן, כדי למנוע כפילויות בין מכשירים
+                const lateMs = Date.now() - state.timer.endsAt;
+                if (isTableManager()) {
+                    let endsAt = state.timer.endsAt;
+                    let level = state.timer.level;
+                    while (endsAt <= Date.now() && level < BLIND_LEVELS.length - 1) { level++; endsAt += LEVEL_SECONDS * 1000; }
+                    if (level !== state.timer.level) {
+                        state.timer.level = level;
+                        state.timer.endsAt = endsAt;
+                        state.timer.secondsLeft = timerRemainingSeconds(state.timer, Date.now());
+                        if (lateMs < 15000 && gameModeOn) playLoudBell();
+                        showToast(`עלינו לשלב ${level + 1}: ${BLIND_LEVELS[level]}`);
+                        saveState();
+                    } else if (endsAt <= Date.now()) {
+                        state.timer.running = false; state.timer.endsAt = null; state.timer.secondsLeft = 0;
+                        saveState();
                     }
-                    saveState();
                 }
-            }, 1000);
+                updateTimerDisplay();
+            }, 500);
         }
 
-        document.getElementById('btn-t-start').addEventListener('click', () => { state.timer.running = true; saveState(); });
-        document.getElementById('btn-t-pause').addEventListener('click', () => { state.timer.running = false; saveState(); });
+        document.getElementById('btn-t-start').addEventListener('click', () => { if (!isTableManager()) return showToast('רק מנהל השולחן מפעיל את הטיימר', true); const r = timerRemainingSeconds(state.timer, Date.now()); state.timer.secondsLeft = r > 0 ? r : LEVEL_SECONDS; state.timer.endsAt = Date.now() + state.timer.secondsLeft * 1000; state.timer.running = true; saveState(); });
+        document.getElementById('btn-t-pause').addEventListener('click', () => { if (!isTableManager()) return; state.timer.secondsLeft = timerRemainingSeconds(state.timer, Date.now()); state.timer.running = false; state.timer.endsAt = null; saveState(); });
         document.getElementById('btn-t-next').addEventListener('click', () => {
+            if (!isTableManager()) return;
             if (state.timer.level < BLIND_LEVELS.length - 1) state.timer.level++;
             state.timer.secondsLeft = LEVEL_SECONDS;
-            playLoudBell();
+            state.timer.endsAt = state.timer.running ? Date.now() + LEVEL_SECONDS * 1000 : null;
+            if (gameModeOn) playLoudBell();
             saveState();
         });
         document.getElementById('btn-t-reset').addEventListener('click', () => {
-            state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false };
+            if (!isTableManager()) return;
+            state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false, endsAt: null };
             saveState();
         });
 
@@ -1112,12 +1550,12 @@
                 const half = Math.floor(rem / 2);
                 p1El.value = half;
                 p2El.value = rem - half;
-            } else if (changed === 1) {
-                const v1 = Math.max(0, Math.min(rem, Number(p1El.value || 0)));
-                p2El.value = rem - v1;
-            } else if (changed === 2) {
-                const v2 = Math.max(0, Math.min(rem, Number(p2El.value || 0)));
-                p1El.value = rem - v2;
+            }
+            const statusEl = document.getElementById('tp-pool-status');
+            if (statusEl) {
+                const sum = Number(p1El.value || 0) + Number(p2El.value || 0) + p3;
+                statusEl.textContent = `קופת טורניר: ${pool} ₪ · חולק: ${sum} ₪` + (sum === pool ? ' · מאוזן ✓' : ` · הפרש ${pool - sum} ₪`);
+                statusEl.className = 'text-[11px] font-bold ' + (sum === pool ? 'text-emerald-300' : 'text-rose-300');
             }
         }
 
@@ -1130,7 +1568,7 @@
             }
             syncTournamentPagePrizes(0);
         });
-        document.getElementById('tp-prize-3').addEventListener('input', () => syncTournamentPagePrizes(0));
+        document.getElementById('tp-prize-3').addEventListener('input', () => syncTournamentPagePrizes(3));
 
         document.getElementById('btn-tp-save').addEventListener('click', () => {
             const participants = state.livePlayers.filter(p => p.inTournament).map(p => p.name);
@@ -1149,8 +1587,11 @@
                 }
             }
             if (winners.length === 0) return showToast('בחר לפחות זוכה אחד מתוך משתתפי הטורניר', true);
+            if (!isTableManager()) return showToast('רק מנהל השולחן סוגר טורניר', true);
 
             const pool = participants.length * 50;
+            const prizeSum = winners.reduce((s, w) => s + w.prize, 0);
+            if (prizeSum !== pool) return showToast(`סכום הפרסים (${prizeSum} ₪) לא שווה לקופת הטורניר (${pool} ₪)`, true);
             const targetDate = state.gameDate || new Date().toISOString().split('T')[0];
 
             const tourneyData = { pool, participants, winners };
@@ -1166,7 +1607,7 @@
                 });
             }
 
-            state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false };
+            state.timer = { level: 0, secondsLeft: LEVEL_SECONDS, running: false, endsAt: null };
             [1, 2, 3].forEach(place => {
                 document.getElementById(`tp-win-${place}`).value = '';
                 document.getElementById(`tp-prize-${place}`).value = place === 3 ? 50 : '';
@@ -1178,8 +1619,12 @@
             state.lastAlert = null;
             state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
+            state.pendingPurchases = [];
+            state.gameStartedAt = null;
+            state.cashEnded = false;
+            state.tableManagerName = '';
 
-            playLoudBell();
+            if (gameModeOn) playLoudBell();
             saveState();
             showToast('תוצאות הטורניר נשמרו בהיסטוריה ובטבלת הליגה!');
             switchTab('history');
@@ -1285,7 +1730,7 @@
         };
 
 
-        // ===== סקר שבועי (v3.3.1) =====
+        // ===== סקר שבועי (v4.0) =====
         function pollCloseTime(poll) {
             if (!poll || !poll.date) return null;
             return new Date(poll.date + 'T12:00:00');
@@ -1368,6 +1813,7 @@
             state.poll = { date: nextPollThursday(), active: true, answers: {}, hostChoice: '', whatsappDirty: true };
             state.gameDate = state.poll.date;
             state.purchasesOpen = false;
+            state.pendingPurchases = []; state.gameStartedAt = null; state.cashEnded = false; state.tableManagerName = '';
             saveState();
             showToast('הסקר הופעל, הרכישות נעולות עד שתפתח אותן');
         };
@@ -1386,8 +1832,9 @@
             saveState();
         };
         window.adminTogglePurchases = function() {
-            if (currentUser?.role !== 'admin') return;
+            if (!isTableManager()) return;
             state.purchasesOpen = !state.purchasesOpen;
+            if (state.purchasesOpen && !state.gameStartedAt) state.gameStartedAt = Date.now();
             saveState();
             showToast(state.purchasesOpen ? 'הרכישות פתוחות' : 'הרכישות נעולות');
         };
@@ -1464,7 +1911,7 @@
             const dateInput = document.getElementById('live-game-date');
             if (dateInput) {
                 dateInput.value = state.gameDate || new Date().toISOString().split('T')[0];
-                dateInput.disabled = !isAdmin;
+                dateInput.disabled = !isTableManager();
             }
 
             // עדכון מספר השחקנים במשחק הנוכחי ושם המארח באזור תאריך המשחק לכל השחקנים
@@ -1473,6 +1920,11 @@
             const hostDisplayEl = document.getElementById('live-host-display');
             if (hostDisplayEl) hostDisplayEl.textContent = state.hostName ? state.hostName : 'טרם נקבע';
             renderPoll(isAdmin);
+            renderHostCard();
+            renderTableManagerPage();
+            renderSettlement();
+            checkNewPending();
+            checkSoundEvent();
 
             // טיפול אוטומטי בחלונית סגירת משחק הקאש השיתופית לכל השחקנים
             const isClosingActive = !!(state.closingSession && state.closingSession.active && (state.livePlayers || []).length > 0);
@@ -1520,7 +1972,7 @@
             }
 
             const closeModalEl = document.getElementById('close-evening-modal');
-            if (isClosingActive && currentUser) {
+            if (isClosingActive && currentUser && isTableManager()) {
                 if (!userDismissedSharedModal && closeModalEl && closeModalEl.classList.contains('hidden')) {
                     openCloseModal(false);
                 } else if (!isManualModalMode && closeModalEl && !closeModalEl.classList.contains('hidden')) {
@@ -1547,7 +1999,10 @@
 
             document.getElementById('admin-panel').classList.toggle('hidden', !isAdmin);
             document.getElementById('btn-manual-history').classList.toggle('hidden', !isAdmin);
-            document.getElementById('t-close-panel').classList.toggle('hidden', !isAdmin);
+            document.getElementById('t-close-panel').classList.toggle('hidden', !isTableManager());
+            const tLock = document.getElementById('tournament-lock-banner');
+            if (tLock) tLock.classList.toggle('hidden', !tournamentLocked());
+            syncTournamentPagePrizes(0);
             document.getElementById('top-host-pot-box').classList.toggle('hidden', !isAdmin);
 
             const soundSel = document.getElementById('buyin-sound-select');
@@ -1619,6 +2074,11 @@
                 }).join('');
             }
 
+            const tmSel = document.getElementById('table-manager-select');
+            if (tmSel) {
+                tmSel.innerHTML = '<option value="">אני מנהל את השולחן (מנהל מערכת)</option>' +
+                    (state.savedPlayers || []).map(sp => { const n = typeof sp === 'string' ? sp : sp.name; return `<option value="${escapeHtml(n)}" ${state.tableManagerName === n ? 'selected' : ''}>👑 ${escapeHtml(n)}</option>`; }).join('');
+            }
             const hostSel = document.getElementById('host-select');
             if (hostSel) {
                 hostSel.innerHTML = '<option value="">בחר מארח הערב...</option>' +
@@ -1649,7 +2109,9 @@
                     }
                     return 0;
                 });
-                liveEl.innerHTML = orderedLivePlayers.map(p => {
+                const visiblePlayers = (isTableManager() && loggedInPlayerName && managerViewMode === 'mycard')
+                    ? orderedLivePlayers.filter(p => p.name === loggedInPlayerName) : orderedLivePlayers;
+                liveEl.innerHTML = visiblePlayers.map(p => {
                     const buyIns = p.buyIns || [];
                     const cashTotal = buyIns.reduce((s, b) => s + b.amount, 0);
                     const tourneyCost = p.inTournament ? 50 : 0;
@@ -1657,8 +2119,8 @@
                     const isHost = p.name === state.hostName;
                     const isPaidHost = p.paidHost !== false && !isHost;
                     const isSelf = loggedInPlayerName === p.name;
-                    const canEdit = isAdmin || (isSelf && state.purchasesOpen !== false);
-                    const canUndo = (isAdmin || isSelf) && buyIns.length > 0;
+                    const canEdit = state.purchasesOpen !== false && (isSelf || isTableManager());
+                    const canUndo = isTableManager() && buyIns.length > 0;
                     const rankBadge = getLast5RankBadgeInfo(p.name, last5Rows);
                     const isCaptionOpen = isSelf || !!expandedRankBadges[p.name];
 
@@ -1669,7 +2131,7 @@
                                 : b.amount === 30 ? 'bg-yellow-500/20 border-yellow-500 text-yellow-300'
                                 : b.amount === 50 ? 'bg-orange-500/20 border-orange-500 text-orange-300'
                                 : 'bg-red-500/20 border-red-500 text-red-300';
-                            return `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${colorCls}">${b.amount}₪ • ${b.time}</span>`;
+                            return `<span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold ${colorCls}">${b.amount}₪ • ${b.time}${isTableManager() ? ` <button onclick="deleteBuyIn('${p.name}', ${buyIns.indexOf(b)})" title="מחק רכישה (מנהל שולחן בלבד)" class="text-rose-300 font-black">✕</button>` : ''}</span>`;
                         }).join('');
 
                     return `
@@ -1694,7 +2156,7 @@
                                         </div>
                                     ` : ''}
                                 </div>
-                                ${isAdmin ? `
+                                ${isTableManager() ? `
                                     <button onclick="toggleHostPaid('${p.name}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all shrink-0 ${isHost ? 'bg-amber-500/10 border-amber-500/40 text-amber-300' : isPaidHost ? 'bg-amber-500/20 border-amber-500 text-amber-300' : 'bg-slate-800 border-slate-700 text-slate-400'}">
                                         ${isHost ? '👑 מארח (פטור)' : isPaidHost ? '🏠 שולם למארח ✓' : '+50 ₪ למארח'}
                                     </button>
@@ -1714,6 +2176,7 @@
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span class="text-[11px] text-slate-400 font-bold ml-1">כניסות (${buyIns.length}):</span>
                                     ${chipsHtml}
+                                    ${(state.pendingPurchases || []).filter(q => q.playerName === p.name).map(q => `<span class="px-2 py-0.5 rounded-lg border border-dashed border-amber-500 bg-amber-500/15 text-amber-300 text-[11px] font-bold">⏳ ${q.amount}₪ ממתין לאישור מנהל השולחן</span>`).join('')}
                                 </div>
                                 ${canUndo ? `
                                     <button onclick="undoLastBuyIn('${p.name}')" class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700/50 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-all">
@@ -1879,6 +2342,7 @@
         };
 
         window.deleteHistory = function(idx) {
+            if (!isSystemAdmin()) return showToast('מחיקת היסטוריה היא למנהל המערכת בלבד', true);
             state.history.splice(idx, 1);
             saveState();
             showToast('המשחק נמחק מההיסטוריה');
@@ -1935,37 +2399,75 @@
         };
 
         window.addBuyIn = function(playerName, amount) {
-            if (state.purchasesOpen === false && currentUser?.role !== 'admin') {
-                showToast('הרכישות נעולות עד שהמנהל יפתח אותן', true);
+            if (state.purchasesOpen === false) {
+                showToast('הרכישות נעולות עד שמנהל השולחן יפתח אותן', true);
                 return;
             }
+            const me = getLoggedInPlayerName();
+            if (!isTableManager() && me !== playerName) return;
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p) return;
-            const prevSum = (p.buyIns || []).reduce((s, b) => s + Number(b.amount || 0), 0);
             const now = new Date();
             const time = now.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-            if (!p.buyIns) p.buyIns = [];
-            p.buyIns.push({ amount: Number(amount), time });
-            const newSum = prevSum + Number(amount);
+            if (!Array.isArray(state.pendingPurchases)) state.pendingPurchases = [];
+            state.pendingPurchases.push({
+                id: 'buy_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                playerName, amount: Number(amount), time, ts: Date.now()
+            });
+            playCoinSound(); // צליל מהטלפון של הרוכש תמיד
+            saveState();
+            showToast(`רכישת ${amount} ₪ נשלחה לאישור מנהל השולחן ⏳`);
+        };
 
+        window.approvePurchase = function(id) {
+            if (!isTableManager()) return;
+            const idx = (state.pendingPurchases || []).findIndex(q => q.id === id);
+            if (idx === -1) return;
+            const q = state.pendingPurchases[idx];
+            const p = state.livePlayers.find(x => x.name === q.playerName);
+            state.pendingPurchases.splice(idx, 1);
+            if (!p) { saveState(); return showToast('השחקן כבר לא בשולחן, הרכישה בוטלה', true); }
+            const prevSum = (p.buyIns || []).reduce((sum, b) => sum + Number(b.amount || 0), 0);
+            if (!p.buyIns) p.buyIns = [];
+            p.buyIns.push({ amount: Number(q.amount), time: q.time });
+            const newSum = prevSum + Number(q.amount);
+            if (gameModeOn) playCoinSound();
             if (prevSum < 200 && newSum >= 200) {
                 const alertObj = {
-                    id: `${playerName}_${newSum}_${Date.now()}`,
-                    text: `🚨 שימו לב! ${playerName} ${newSum} ₪ בפנים!`
+                    id: `${q.playerName}_${newSum}_${Date.now()}`,
+                    text: `🚨 שימו לב! ${q.playerName} ${newSum} ₪ בפנים!`,
+                    ts: Date.now()
                 };
                 state.lastAlert = alertObj;
                 saveState();
-                triggerMilestoneAnnouncement(alertObj, true);
+                triggerMilestoneAnnouncement(alertObj);
             } else {
-                playCoinSound();
                 saveState();
             }
+            showToast(`אושרה רכישת ${q.amount} ₪ של ${q.playerName} ✓`);
+        };
+
+        window.rejectPurchase = function(id) {
+            if (!isTableManager()) return;
+            const idx = (state.pendingPurchases || []).findIndex(q => q.id === id);
+            if (idx === -1) return;
+            const q = state.pendingPurchases.splice(idx, 1)[0];
+            saveState();
+            showToast(`רכישת ${q.amount} ₪ של ${q.playerName} נדחתה`);
+        };
+
+        window.deleteBuyIn = function(playerName, index) {
+            if (!isTableManager()) return showToast('מחיקת סכום היא למנהל השולחן בלבד', true);
+            const p = state.livePlayers.find(x => x.name === playerName);
+            if (!p || !p.buyIns || !p.buyIns[index]) return;
+            const removed = p.buyIns.splice(index, 1)[0];
+            playCancelSound();
+            saveState();
+            showToast(`נמחקה רכישה (${removed.amount} ₪) של ${playerName}`);
         };
 
         window.undoLastBuyIn = function(playerName) {
-            const isAdmin = currentUser?.role === 'admin';
-            const loggedInPlayerName = getLoggedInPlayerName();
-            if (!isAdmin && loggedInPlayerName !== playerName) return;
+            if (!isTableManager()) return showToast('מחיקת סכום היא למנהל השולחן בלבד', true);
             const p = state.livePlayers.find(x => x.name === playerName);
             if (!p || !p.buyIns || p.buyIns.length === 0) return;
             const removed = p.buyIns.pop();
@@ -1994,7 +2496,7 @@
                 try {
                     const imported = JSON.parse(ev.target.result);
                     if (imported && (imported.history || imported.livePlayers || imported.savedPlayers)) {
-                        state = { ...state, ...imported };
+                        state = normalizeState({ ...state, ...imported });
                         saveState();
                         showToast('הנתונים יובאו בהצלחה!');
                     } else {
@@ -2020,7 +2522,15 @@
             }
         });
 
+        function tournamentLocked() {
+            const cashActive = (state.livePlayers || []).some(p => (p.buyIns || []).length > 0);
+            return cashActive && !state.cashEnded;
+        }
         window.switchTab = function(tabName) {
+            if (tabName === 'tournament' && tournamentLocked()) {
+                showToast('🔒 דף הטורניר נעול עד סיום משחק הקאש', true);
+                tabName = 'live';
+            }
             ['live', 'tournament', 'last5', 'league', 'history'].forEach(t => {
                 document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
                 const btn = document.getElementById(`tab-${t}`);
@@ -2044,7 +2554,7 @@
         };
 
         window.toggleHostPaid = function(name) {
-            if (currentUser?.role !== 'admin') return;
+            if (!isTableManager()) return;
             const p = state.livePlayers.find(x => x.name === name);
             if (!p || p.name === state.hostName) return;
             p.paidHost = p.paidHost === false ? true : false;
@@ -2052,7 +2562,7 @@
         };
 
         window.toggleTournamentPlayer = function(name) {
-            if (currentUser?.role !== 'admin') return;
+            if (!isTableManager()) return;
             const p = state.livePlayers.find(x => x.name === name);
             if (!p) return;
             p.inTournament = !p.inTournament;
@@ -2060,7 +2570,7 @@
         };
 
         document.getElementById('live-game-date').addEventListener('change', (e) => {
-            if (currentUser?.role !== 'admin') return;
+            if (!isTableManager()) return;
             state.gameDate = e.target.value;
             saveState();
         });
@@ -2171,12 +2681,16 @@
             state.lastAlert = null;
             state.closingSession = { active: false, cashouts: {} };
             state.gameDate = new Date().toISOString().split('T')[0];
+            state.pendingPurchases = [];
+            state.gameStartedAt = null;
+            state.cashEnded = false;
+            state.tableManagerName = '';
             saveState();
             showToast('השולחן אופס');
         });
 
 
-        // ===== לוגיקת אישור מכשירים (v3.3.1) =====
+        // ===== לוגיקת אישור מכשירים (v4.0) =====
         function escapeHtml(s) {
             return String(s == null ? '' : s)
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -2299,7 +2813,7 @@
 
         // הפעלת מנהל ראשון: רק כשעוד אין שום מכשיר מנהל מאושר,
         // ורק עם קוד מנהל השולחן הקיים. אחרי סגירת החוקים, שחזור מנהל
-        // שאבד נעשה ידנית בקונסולת Firebase (מתועד בהוראות v3.3.1).
+        // שאבד נעשה ידנית בקונסולת Firebase (מתועד בהוראות v4.0).
         window.bootstrapAdminDevice = async function() {
             if (!db || !currentUid) return showToast('עדיין מתחבר — נסה שוב בעוד רגע', true);
             const pin = (document.getElementById('gate-admin-pin')?.value || '').trim();
